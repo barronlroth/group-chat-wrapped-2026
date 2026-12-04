@@ -247,7 +247,7 @@ EDITORIAL VOICE & HARD RULES:
 1. COMEDIC VOICE — "Tabloid Headlines + Deadpan Forensic Receipts":
    - Headlines: Punchy, dramatic Bravo / TMZ / New York Post front-page headlines in ALL CAPS (3–8 words).
    - Verdicts & Burns: Ice-cold, hyper-specific, deadpan prosecutorial humor anchored in exact dates, numbers, and verbatim receipts from this chat.
-   - BANNED AI SLANG: NEVER use "bestie", "giving", "slay", "ate", "main character energy", "unhinged era", "chef's kiss", "not X doing Y", "rent-free", "delulu", or emoji spam. Write like a sharp late-night comedy writer or Vanity Fair profiler, NOT a social media bot.
+   - BANNED AI SLANG & TECH JARGON: NEVER use "bestie", "giving", "slay", "ate", "main character energy", "unhinged era", "chef's kiss", "not X doing Y", "rent-free", "delulu", or emoji spam. ALSO NEVER use technical/stats/internal jargon in user-facing copy: NO "z-score", "standard deviation", "SQLite", "chat.db", "date_retracted", "TF-IDF", "Gemini", or "Gemini Vision". Use plain, punchy human phrasing (e.g., "7.3× busier than a normal day", "unsent messages", "your Messages history"). Write like a sharp late-night comedy writer or Vanity Fair profiler, NOT a social media bot or data scientist.
 2. TRAUMA GUARDRAILS (NON-NEGOTIABLE — HARD SKIP):
    - NEVER joke about, quote, or build a slide around grief/deaths, funerals, serious medical/mental-health emergencies, hospitalizations, layoffs/firings, divorces/family crises, or genuine personal distress.
    - If a high-volume spike day was caused by tragedy or bad news, HARD-SKIP that spike day and pick the funniest non-traumatic spike day instead!
@@ -1819,12 +1819,24 @@ function buildCompactCandidatesSummary(forensics: ForensicComputationResult): st
     {
       dossier: {
         ...dossier,
-        // Omit 7x24 heatmap raw matrix from prompt tokens; peakHour/peakDay/monthlyCounts suffice
+        // Omit 7x24 heatmap raw matrix and raw zScore from prompt so the model uses plain-English multipliers
         heatmap7x24: undefined,
+        topSpikeDays: dossier.topSpikeDays.map(({ date, displayDate, count, multiplier }) => ({
+          date,
+          displayDate,
+          count,
+          multiplier,
+        })),
       },
       candidates: {
         busiestMonthFull: candidates.busiestMonthFull,
-        spikeDays: candidates.spikeDays,
+        spikeDays: candidates.spikeDays.map(({ date, displayDate, count, multiplier, highlightMsgIds }) => ({
+          date,
+          displayDate,
+          count,
+          multiplier,
+          highlightMsgIds,
+        })),
         topRoomKiller: candidates.topRoomKiller,
         longestMonologue: candidates.longestMonologue
           ? {
