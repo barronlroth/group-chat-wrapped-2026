@@ -34,6 +34,7 @@ import {
   saveLocalApiKey,
   writeCachedWrapped,
 } from './gemini.js';
+import { getSpacefastStatus, publishWrappedToSpacefast } from './share.js';
 
 const PORT = Number(process.env.PORT) || 4310;
 const IS_PROD = process.argv.includes('--prod') || process.env.NODE_ENV === 'production';
@@ -345,6 +346,42 @@ app.get('/api/avatar/:handleId', (req, res) => {
     res.send(avatar.buffer);
   } catch {
     res.status(404).end();
+  }
+});
+
+app.get('/api/share/spacefast-status', async (_req, res) => {
+  try {
+    const status = await getSpacefastStatus();
+    res.json(status);
+  } catch (err) {
+    res.json({
+      installed: false,
+      loggedIn: false,
+      error: err instanceof Error ? err.message : 'Unable to check Spacefast CLI status.',
+    });
+  }
+});
+
+app.post('/api/share/:chatId/spacefast', async (req, res) => {
+  const chatId = String(req.params.chatId || '').trim();
+  const rawPipeline = String(req.body?.pipeline || 'single-pass');
+  const pipeline: PipelineMode =
+    rawPipeline === 'writers-room' ? 'writers-room' : 'single-pass';
+  const expires = typeof req.body?.expires === 'string' ? req.body.expires.trim() : undefined;
+
+  if (!chatId) {
+    res.status(400).json({ error: 'Missing chatId.' });
+    return;
+  }
+
+  try {
+    const result = await publishWrappedToSpacefast(chatId, pipeline, { expires });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    console.error(`[api/share/${chatId}/spacefast] Error:`, err);
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'Failed to publish private Spacefast link.',
+    });
   }
 });
 

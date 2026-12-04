@@ -134,6 +134,22 @@ Group Chat Unwrapped automatically detects your saved key from **macOS Keychain*
 
 ---
 
+## Share Interactive Deck With Your Group (Optional Private Link)
+
+In addition to copying/exporting 9:16 PNG cards from the Finale Gallery, you can pack any cached deck into a standalone static site (with contact avatars and curated photos inlined, and local-only controls hidden) or publish it to a private [Spacefast](https://spacefast.com/) Space with a read-only viewer link your friends can open on their phones without an account:
+
+```bash
+# Export a self-contained static bundle locally to .cache/share/
+npm run share:bundle -- <chatId>
+
+# Or publish directly to a private Spacefast Space + scoped viewer link (requires `spacefast login`)
+npm run share:spacefast -- <chatId> --expires 7d
+```
+
+You can also click **Share Private Link** in the Finale Export Gallery once the Spacefast CLI is installed and signed in.
+
+---
+
 ## A/B Pipeline Eval
 
 Compare the default **`single-pass`** pipeline (`gemini-4-neon` medium thinking + stateful Ask Chat session) against the optional **`writers-room`** 2-pass pipeline (`gemini-4-hydrogen` receipt scout → `gemini-4-neon` comedy editor) directly on one of your 2026 group chats:

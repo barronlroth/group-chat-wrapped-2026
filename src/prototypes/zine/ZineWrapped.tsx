@@ -43,7 +43,7 @@ function ZineWrappedInner() {
   const qs = preserved.toString();
   const suffix = qs ? `?${qs}` : '';
 
-  const { data, loading, error, reload } = useWrappedData();
+  const { data, loading, error, isStaticExport, reload } = useWrappedData();
   const { muted, toggleMute, triggerSfx } = useWrappedAudio('zine');
 
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
@@ -366,12 +366,14 @@ function ZineWrappedInner() {
                 >
                   iMessage
                 </Link>
-                <span className="flex h-full items-center border-r border-[#1A1714] bg-[#1A1714] px-2 text-[#F7E83A]">
+                <span className={`flex h-full items-center ${isStaticExport ? '' : 'border-r border-[#1A1714] '}bg-[#1A1714] px-2 text-[#F7E83A]`}>
                   Zine
                 </span>
-                <Link to="/" className="flex h-full items-center px-2 hover:bg-[#ECD9AC]">
-                  Chats
-                </Link>
+                {!isStaticExport && (
+                  <Link to="/" className="flex h-full items-center px-2 hover:bg-[#ECD9AC]">
+                    Chats
+                  </Link>
+                )}
               </nav>
             </div>
           </div>
