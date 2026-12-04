@@ -1,7 +1,157 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUp, MessageSquareText, Sparkles, X } from 'lucide-react';
 import type { WrappedPayload } from '../../shared/types';
 import { IMSG, TypingIndicatorBubble } from './primitives';
+
+/** Clean, XSS-safe Markdown renderer for Ask Chat responses (bold, italic, code, lists, quotes, headings) */
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const tokenRe = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+    const tok = match[0];
+    if (tok.startsWith('**') && tok.endsWith('**')) {
+      nodes.push(
+        <strong key={key++} className="font-semibold text-white">
+          {tok.slice(2, -2)}
+        </strong>,
+      );
+    } else if (tok.startsWith('*') && tok.endsWith('*')) {
+      nodes.push(
+        <em key={key++} className="italic text-[#E5E5EA]">
+          {tok.slice(1, -1)}
+        </em>,
+      );
+    } else if (tok.startsWith('`') && tok.endsWith('`')) {
+      nodes.push(
+        <code
+          key={key++}
+          className="imsg-mono rounded-[6px] bg-white/10 px-1.5 py-0.5 text-[12.5px] text-[#64D2FF]"
+        >
+          {tok.slice(1, -1)}
+        </code>,
+      );
+    }
+    lastIndex = match.index + tok.length;
+  }
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+  return nodes;
+}
+
+function MarkdownMessage({ text }: { text: string }) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const blocks: ReactNode[] = [];
+  let i = 0;
+  let key = 0;
+
+  while (i < lines.length) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    // Headings (#, ##, ###)
+    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    if (headingMatch) {
+      blocks.push(
+        <div
+          key={key++}
+          className="font-bold text-white text-[15px] tracking-[-0.015em] pt-1 first:pt-0"
+        >
+          {renderInlineMarkdown(headingMatch[2])}
+        </div>,
+      );
+      i++;
+      continue;
+    }
+
+    // Blockquote (> ...)
+    if (trimmed.startsWith('>')) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i++;
+      }
+      blocks.push(
+        <div
+          key={key++}
+          className="rounded-[12px] bg-black/35 px-3.5 py-2.5 text-[13.5px] text-[#E5E5EA] leading-[1.45]"
+        >
+          {quoteLines.map((ql, idx) => (
+            <p key={idx} className={idx > 0 ? 'mt-1.5' : ''}>
+              {renderInlineMarkdown(ql)}
+            </p>
+          ))}
+        </div>,
+      );
+      continue;
+    }
+
+    // Unordered list (- item or * item)
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ul key={key++} className="list-disc pl-5 space-y-1.5 text-[14px] leading-[1.5]">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+
+    // Ordered list (1. item)
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ol key={key++} className="list-decimal pl-5 space-y-1.5 text-[14px] leading-[1.5]">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ol>,
+      );
+      continue;
+    }
+
+    // Regular paragraph (consume contiguous non-special lines)
+    const paraLines: string[] = [trimmed];
+    i++;
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^(#{1,3}\s+|[-*•]\s+|\d+\.\s+|>)/.test(lines[i].trim())
+    ) {
+      paraLines.push(lines[i].trim());
+      i++;
+    }
+    blocks.push(
+      <p key={key++} className="text-[14px] leading-[1.55]">
+        {renderInlineMarkdown(paraLines.join(' '))}
+      </p>,
+    );
+  }
+
+  return <div className="flex flex-col gap-2.5 text-[#F2F2F7]">{blocks}</div>;
+}
 
 interface ChatTurn {
   id: string;
@@ -189,8 +339,8 @@ export function AskChatDrawer({ data, onClose }: AskChatDrawerProps) {
                       {turn.text}
                     </div>
                   ) : (
-                    <div className="max-w-[95%] rounded-[16px] bg-[#2C2C2E] border border-white/8 px-4 py-3.5 text-[14px] leading-[1.55] text-[#F2F2F7] whitespace-pre-wrap">
-                      {turn.text}
+                    <div className="max-w-[95%] rounded-[16px] bg-[#2C2C2E] border border-white/8 px-4 py-3.5">
+                      <MarkdownMessage text={turn.text} />
                     </div>
                   )}
                 </div>
