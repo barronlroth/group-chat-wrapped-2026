@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import { getPreloadedWrapped } from '../../shared/useWrappedData';
 
 interface PrototypeSwitcherProps {
   bg?: string;
@@ -22,11 +23,12 @@ export function PrototypeSwitcher({
   const qs = kept.toString();
   const suffix = qs ? `?${qs}` : '';
 
+  const isStaticExport = Boolean(getPreloadedWrapped());
   const links = [
     { label: 'Editorial', to: `/editorial${suffix}`, active: true },
     { label: 'iMessage', to: `/imessage${suffix}`, active: false },
     { label: 'Zine', to: `/zine${suffix}`, active: false },
-    { label: 'Chats', to: `/${suffix}`, active: false },
+    ...(isStaticExport ? [] : [{ label: 'Chats', to: `/${suffix}`, active: false }]),
   ];
 
   return (

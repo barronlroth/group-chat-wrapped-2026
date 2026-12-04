@@ -28,7 +28,7 @@ import { AskChatDrawer } from './AskChatDrawer';
 
 export default function IMessageWrapped() {
   const [searchParams] = useSearchParams();
-  const { data, loading, error, reload } = useWrappedData();
+  const { data, loading, error, isStaticExport, reload } = useWrappedData();
 
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [selectedMember, setSelectedMember] = useState<CastMember | null>(null);
@@ -366,14 +366,16 @@ export default function IMessageWrapped() {
               >
                 Zine
               </Link>
-              <Link
-                to="/"
-                className={`px-2.5 py-1 rounded-full transition-colors ${
-                  dark ? 'hover:text-white' : 'hover:text-black'
-                }`}
-              >
-                Chats
-              </Link>
+              {!isStaticExport && (
+                <Link
+                  to="/"
+                  className={`px-2.5 py-1 rounded-full transition-colors ${
+                    dark ? 'hover:text-white' : 'hover:text-black'
+                  }`}
+                >
+                  Chats
+                </Link>
+              )}
             </nav>
 
             {!isFinale && currentSlide && (
@@ -408,16 +410,18 @@ export default function IMessageWrapped() {
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => setAskOpen(true)}
-              style={{ backgroundColor: dark ? IMSG.blueDark : IMSG.blueLight }}
-              className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-white inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
-              title="Ask Gemini 4 Neon follow-up questions about this 2026 chat"
-            >
-              <MessageSquareText size={13} />
-              <span>Ask Chat</span>
-            </button>
+            {!isStaticExport && (
+              <button
+                type="button"
+                onClick={() => setAskOpen(true)}
+                style={{ backgroundColor: dark ? IMSG.blueDark : IMSG.blueLight }}
+                className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-white inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+                title="Ask Gemini 4 Neon follow-up questions about this 2026 chat"
+              >
+                <MessageSquareText size={13} />
+                <span>Ask Chat</span>
+              </button>
+            )}
           </div>
         </div>
       </header>

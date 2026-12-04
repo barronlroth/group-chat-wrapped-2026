@@ -4,6 +4,10 @@ import {
   Check,
   Copy,
   Download,
+  ExternalLink,
+  Link2,
+  Loader2,
+  Lock,
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -14,6 +18,7 @@ import {
   downloadCardsZip,
   type ExportCardItem,
 } from '../../shared/exportCard';
+import { getPreloadedWrapped } from '../../shared/useWrappedData';
 import { IMessageMemberCard, IMessageShareCard } from './IMessageShareCard';
 import { ForensicsDrawer } from './ForensicsDrawer';
 import { getSlideHeaderCopy } from './slideMeta';
@@ -36,9 +41,60 @@ export function FinaleGallery({
   onOpenShare,
   onActionSfx,
 }: FinaleGalleryProps) {
+  const isStaticExport = Boolean(getPreloadedWrapped());
   const [forensicsOpen, setForensicsOpen] = useState(initialForensicsOpen);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareExpiry, setShareExpiry] = useState<'7d' | '30d' | ''>('7d');
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [shareResult, setShareResult] = useState<{
+    shareUrl: string;
+    expiresAt: string | null;
+  } | null>(null);
+
+  const handlePublishSpacefast = async () => {
+    if (shareBusy) return;
+    setShareBusy(true);
+    setShareError(null);
+    try {
+      const res = await fetch(`/api/share/${encodeURIComponent(data.chatId)}/spacefast`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pipeline: data.pipelineUsed,
+          expires: shareExpiry || undefined,
+        }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        shareUrl?: string;
+        expiresAt?: string | null;
+        error?: string;
+      };
+      if (!res.ok || !body.shareUrl) {
+        throw new Error(body.error || `Server returned ${res.status}`);
+      }
+      setShareResult({ shareUrl: body.shareUrl, expiresAt: body.expiresAt ?? null });
+      onActionSfx?.();
+    } catch (err) {
+      setShareError(err instanceof Error ? err.message : 'Failed to publish private link.');
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const handleCopyShareUrl = async () => {
+    if (!shareResult?.shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareResult.shareUrl);
+      onActionSfx?.();
+      setCopiedKey('spacefast-url');
+      setTimeout(() => setCopiedKey((prev) => (prev === 'spacefast-url' ? null : prev)), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   const slideRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const memberRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -166,6 +222,17 @@ export function FinaleGallery({
               <span>{forensicsOpen ? 'Hide Stats' : 'Receipts & Stats'}</span>
             </button>
 
+            {!isStaticExport && (
+              <button
+                type="button"
+                onClick={() => setShareOpen((v) => !v)}
+                className="rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] text-white px-4 py-2.5 text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <Lock size={14} />
+                <span>Share Private Link</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleDownloadZip}
@@ -181,6 +248,88 @@ export function FinaleGallery({
             </button>
           </div>
         </header>
+
+        {/* Opt-in Private Spacefast Share Panel */}
+        {!isStaticExport && shareOpen && (
+          <section className="rounded-[20px] border border-white/12 bg-[#1C1C1E] p-5 flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-2 text-[14px] font-semibold text-white">
+                  <Link2 size={15} className="text-[#0A84FF]" />
+                  <span>Publish Private Interactive Link (Spacefast)</span>
+                </div>
+                <p className="mt-1 text-[13px] text-[#AEAEB2] max-w-[680px]">
+                  Opt-in cloud upload: packs this deck, contact avatars, and curated photos into a
+                  private Spacefast Space (bare URL blocked with 403) and creates a scoped read-only
+                  viewer link your friends can open on their phones without an account. Requires the
+                  signed-in Spacefast CLI (<code className="imsg-mono text-white/90">spacefast login</code>).
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <select
+                  aria-label="Link expiration"
+                  value={shareExpiry}
+                  onChange={(e) => setShareExpiry(e.target.value as '7d' | '30d' | '')}
+                  disabled={shareBusy}
+                  className="rounded-full bg-black/40 border border-white/15 px-3 py-2 text-[13px] text-white"
+                >
+                  <option value="7d">Expires in 7 days</option>
+                  <option value="30d">Expires in 30 days</option>
+                  <option value="">No expiry</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={handlePublishSpacefast}
+                  disabled={shareBusy}
+                  className="rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] disabled:opacity-65 text-white px-4 py-2 text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  {shareBusy ? <Loader2 size={14} className="animate-spin" /> : <Lock size={13} />}
+                  <span>{shareBusy ? 'Publishing…' : 'Create Private Link'}</span>
+                </button>
+              </div>
+            </div>
+
+            {shareError && (
+              <div className="rounded-xl border border-[#FF453A]/35 bg-[#FF453A]/10 px-4 py-3 text-[13px] text-[#FF9F9A]">
+                {shareError}
+              </div>
+            )}
+
+            {shareResult && (
+              <div className="rounded-xl border border-[#30D158]/35 bg-[#30D158]/10 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[12px] font-semibold uppercase tracking-wide text-[#30D158]">
+                    Private Viewer Link Ready
+                  </div>
+                  <div className="mt-0.5 text-[13px] text-white imsg-mono truncate">
+                    {shareResult.shareUrl}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopyShareUrl}
+                    className="rounded-full bg-white text-black px-3.5 py-1.5 text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedKey === 'spacefast-url' ? <Check size={13} /> : <Copy size={13} />}
+                    <span>{copiedKey === 'spacefast-url' ? 'Copied' : 'Copy Link'}</span>
+                  </button>
+                  <a
+                    href={shareResult.shareUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full bg-white/12 hover:bg-white/20 text-white px-3.5 py-1.5 text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <ExternalLink size={13} />
+                    <span>Open</span>
+                  </a>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Collapsible Raw Stats Drawer */}
         <ForensicsDrawer
