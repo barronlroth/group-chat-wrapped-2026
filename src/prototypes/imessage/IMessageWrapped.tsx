@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
   Grid2x2,
-  Pause,
-  Play,
   RefreshCw,
   Share,
   Volume2,
@@ -13,66 +11,126 @@ import {
   X,
 } from 'lucide-react';
 import './imessage.css';
-import type { CastMember, WrappedSlide } from '../../shared/types';
-import { BlurProvider } from '../../shared/BlurContext';
+import type { CastMember } from '../../shared/types';
 import { useWrappedData } from '../../shared/useWrappedData';
-import { useStoryPlayback } from '../../shared/PlaybackEngine';
 import { useWrappedAudio } from '../../shared/audio';
 import {
+  CommentaryNote,
   ContactAvatar,
   IMSG,
   MessageBubble,
   TypingIndicatorBubble,
   getSlideSurfaceMode,
 } from './primitives';
+import { buildLinearDeck } from './slideMeta';
 import { SlideRenderer } from './SlideRenderer';
 import { ShareModal, type ShareTarget } from './ShareModal';
 import { FinaleGallery } from './FinaleGallery';
 
 export default function IMessageWrapped() {
-  return (
-    <BlurProvider>
-      <IMessageWrappedInner />
-    </BlurProvider>
-  );
-}
-
-function IMessageWrappedInner() {
   const [searchParams] = useSearchParams();
   const { data, loading, error, reload } = useWrappedData();
   const { muted, toggleMute, triggerSfx } = useWrappedAudio('imessage');
 
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [selectedMember, setSelectedMember] = useState<CastMember | null>(null);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [isFinale, setIsFinale] = useState(false);
 
   const slides = data?.slides ?? [];
+  const deckSteps = useMemo(() => buildLinearDeck(slides), [slides]);
 
-  const handleSlideChange = useCallback(
-    (_idx: number, nextSlide: WrappedSlide | null) => {
-      if (!nextSlide) {
-        triggerSfx('whoosh');
-        return;
-      }
-      if (nextSlide.suspense) {
+  // Reset to start whenever chat changes
+  useEffect(() => {
+    setStepIndex(0);
+    setIsFinale(false);
+  }, [data?.chatId, data?.pipelineUsed]);
+
+  const currentStep = !isFinale && deckSteps[stepIndex] ? deckSteps[stepIndex] : null;
+  const currentSlide = currentStep?.slide ?? null;
+
+  const goToStep = useCallback(
+    (idx: number) => {
+      if (deckSteps.length === 0) return;
+      const clamped = Math.max(0, Math.min(idx, deckSteps.length - 1));
+      setIsFinale(false);
+      setStepIndex(clamped);
+      const target = deckSteps[clamped];
+      if (target?.type === 'tease') {
         triggerSfx('suspense');
+      } else if (target?.slide.suspense) {
+        triggerSfx('pop');
+        setTimeout(() => triggerSfx('slam'), 60);
       } else {
         triggerSfx('pop');
       }
     },
-    [triggerSfx],
+    [deckSteps, triggerSfx],
   );
 
-  const handleSuspenseReveal = useCallback(() => {
-    triggerSfx('pop');
-    setTimeout(() => triggerSfx('slam'), 60);
+  const goToFinale = useCallback(() => {
+    setIsFinale(true);
+    triggerSfx('whoosh');
   }, [triggerSfx]);
 
-  const playback = useStoryPlayback({
-    slides,
-    externalPause: Boolean(shareTarget) || Boolean(selectedMember),
-    onSlideChange: handleSlideChange,
-    onSuspenseReveal: handleSuspenseReveal,
-  });
+  const goToSlideIndex = useCallback(
+    (slideIdx: number) => {
+      const targetSlide = slides[slideIdx];
+      if (!targetSlide) return;
+      const foundIdx = deckSteps.findIndex(
+        (st) => st.type === 'slide' && st.slide.id === targetSlide.id,
+      );
+      if (foundIdx >= 0) goToStep(foundIdx);
+    },
+    [slides, deckSteps, goToStep],
+  );
+
+  const next = useCallback(() => {
+    if (isFinale) return;
+    if (stepIndex + 1 >= deckSteps.length) {
+      goToFinale();
+    } else {
+      goToStep(stepIndex + 1);
+    }
+  }, [isFinale, stepIndex, deckSteps.length, goToStep, goToFinale]);
+
+  const prev = useCallback(() => {
+    if (isFinale) {
+      goToStep(Math.max(0, deckSteps.length - 1));
+      return;
+    }
+    if (stepIndex > 0) {
+      goToStep(stepIndex - 1);
+    }
+  }, [isFinale, stepIndex, deckSteps.length, goToStep]);
+
+  const restart = useCallback(() => {
+    goToStep(0);
+  }, [goToStep]);
+
+  // Manual keyboard navigation (Left/Right arrows, Spacebar advances cleanly)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (shareTarget || selectedMember) {
+        if (e.key === 'Escape') {
+          setShareTarget(null);
+          setSelectedMember(null);
+        }
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        next();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prev();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [next, prev, shareTarget, selectedMember]);
 
   // Support optional deep-link query params (?slide=<idx>, ?view=finale, ?share=1, ?forensics=1)
   const initialSlideParam = searchParams.get('slide');
@@ -82,18 +140,18 @@ function IMessageWrappedInner() {
   const [appliedDeepLink, setAppliedDeepLink] = useState(false);
 
   useEffect(() => {
-    if (appliedDeepLink || !data || slides.length === 0) return;
+    if (appliedDeepLink || !data || deckSteps.length === 0) return;
     setAppliedDeepLink(true);
     if (initialViewParam === 'finale') {
-      playback.goToFinale();
+      setIsFinale(true);
       return;
     }
     if (initialSlideParam !== null) {
       const idx = Number.parseInt(initialSlideParam, 10);
-      if (Number.isFinite(idx) && idx >= 0 && idx < slides.length) {
-        playback.goTo(idx);
+      if (Number.isFinite(idx) && idx >= 0 && idx < deckSteps.length) {
+        setStepIndex(idx);
         if (initialShareParam === '1') {
-          setShareTarget({ kind: 'slide', slide: slides[idx] });
+          setShareTarget({ kind: 'slide', slide: deckSteps[idx].slide });
         }
         return;
       }
@@ -104,22 +162,12 @@ function IMessageWrappedInner() {
   }, [
     appliedDeepLink,
     data,
+    deckSteps,
     slides,
     initialSlideParam,
     initialViewParam,
     initialShareParam,
-    playback,
   ]);
-
-  // Allow Esc to close Cast Detail Sheet
-  useEffect(() => {
-    if (!selectedMember) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedMember(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedMember]);
 
   // Preserve ?chat=...&pipeline=... across prototype switcher
   const preservedQuery = (() => {
@@ -132,24 +180,22 @@ function IMessageWrappedInner() {
     return s ? `?${s}` : '';
   })();
 
-  // Loading state
   if (loading) {
     return (
       <div className="imsg-root imsg-dark h-screen w-screen bg-black text-white flex flex-col items-center justify-center p-8 gap-5">
         <TypingIndicatorBubble senderName="Group Chat Wrapped 2026" dark />
         <div className="text-center">
           <h1 className="text-[22px] font-bold tracking-[-0.02em]">
-            Extracting 2026 iMessage Forensics
+            Analyzing Your 2026 Group Chat
           </h1>
           <p className="text-[14.5px] text-[#AEAEB2] mt-1">
-            Hydrating verbatim receipts, tapbacks, and attachments…
+            Pulling messages, reactions, and photos from Messages…
           </p>
         </div>
       </div>
     );
   }
 
-  // Error state
   if (error || !data) {
     return (
       <div className="imsg-root imsg-dark h-screen w-screen bg-black text-white flex flex-col items-center justify-center p-8">
@@ -162,22 +208,16 @@ function IMessageWrappedInner() {
             <button
               type="button"
               onClick={() => reload(false)}
-              className="rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] text-white px-4 py-2 text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] text-white font-semibold text-[14px] px-4 py-2 inline-flex items-center gap-2 cursor-pointer"
             >
               <RefreshCw size={14} />
               <span>Retry</span>
             </button>
             <Link
-              to="/imessage?chat=demo"
-              className="rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white px-4 py-2 text-[14px] font-semibold"
-            >
-              Open Demo Chat
-            </Link>
-            <Link
               to="/"
-              className="rounded-full bg-white/8 hover:bg-white/15 text-[#D1D1D6] px-4 py-2 text-[14px] font-semibold"
+              className="rounded-full bg-white/10 hover:bg-white/18 text-white font-semibold text-[14px] px-4 py-2"
             >
-              Chats
+              Back to Chats
             </Link>
           </div>
         </div>
@@ -185,160 +225,153 @@ function IMessageWrappedInner() {
     );
   }
 
-  const isDarkStage =
-    playback.isFinale ||
-    (playback.slide ? getSlideSurfaceMode(playback.slide.kind) === 'dark' : true);
+  const dark = isFinale
+    ? true
+    : currentSlide
+      ? getSlideSurfaceMode(currentSlide.kind) === 'dark'
+      : true;
 
   const handleStageClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (playback.isFinale || shareTarget || selectedMember) return;
+    if (isFinale || shareTarget || selectedMember) return;
     const target = e.target as HTMLElement | null;
-    if (target?.closest('button, a, [data-interactive="true"]')) return;
+    if (target?.closest('[data-interactive="true"], button, a, input, textarea')) return;
+
     const rect = e.currentTarget.getBoundingClientRect();
-    const relX = (e.clientX - rect.left) / rect.width;
-    if (relX < 0.25) {
-      playback.prev();
+    const clickX = e.clientX - rect.left;
+    if (clickX < rect.width * 0.28) {
+      prev();
     } else {
-      playback.next();
+      next();
     }
   };
 
   return (
     <div
-      onClick={handleStageClick}
       style={{
-        backgroundColor: isDarkStage ? IMSG.bgDark : IMSG.bgLight,
-        color: isDarkStage ? '#FFFFFF' : '#111111',
+        backgroundColor: dark ? IMSG.bgDark : IMSG.bgLight,
+        color: dark ? '#FFFFFF' : '#111111',
       }}
-      className={`imsg-root ${isDarkStage ? 'imsg-dark' : ''} ${
-        playback.isFinale ? 'min-h-screen w-full' : 'h-screen w-screen overflow-hidden'
-      } relative transition-colors duration-300`}
+      className={`imsg-root ${dark ? 'imsg-dark' : ''} relative min-h-screen w-screen overflow-x-hidden transition-colors duration-300 select-none`}
     >
-      {/* Top Fixed Stories Progress Bars & Chrome */}
+      {/* Top Bar: Linear Manual Progress Segments + Group Info + Prototype Switcher */}
       <header
         data-interactive="true"
-        className={`fixed top-0 left-0 right-0 z-30 px-4 md:px-6 pt-3 pb-2.5 transition-colors ${
-          playback.isFinale
-            ? 'bg-black/92 border-b border-white/10'
-            : isDarkStage
-              ? 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
-              : 'bg-gradient-to-b from-white/92 via-white/60 to-transparent'
+        className={`fixed top-0 inset-x-0 z-30 px-4 md:px-6 pt-3 pb-3 transition-colors duration-300 ${
+          isFinale
+            ? 'bg-black/92 backdrop-blur-md border-b border-white/10'
+            : dark
+              ? 'bg-gradient-to-b from-black/80 via-black/40 to-transparent'
+              : 'bg-gradient-to-b from-white/95 via-white/75 to-transparent'
         }`}
       >
-        {/* Stories Progress Segments */}
-        <div className="flex items-center gap-1.5 w-full mb-2.5">
-          {slides.map((s, idx) => {
-            const fillPct = playback.isFinale
-              ? 100
-              : idx < playback.currentIndex
-                ? 100
-                : idx === playback.currentIndex
-                  ? Math.round(playback.progress * 100)
-                  : 0;
+        {/* Discrete clickable step bars (no auto-timer) */}
+        <div className="flex items-center gap-1.5 mb-2.5 max-w-[1360px] mx-auto">
+          {deckSteps.map((st, idx) => {
+            const filled = isFinale || idx <= stepIndex;
+            const isCurrent = !isFinale && idx === stepIndex;
             return (
               <button
-                key={s.id}
+                key={st.id}
                 type="button"
-                onClick={() => playback.goTo(idx)}
-                aria-label={`Jump to slide ${idx + 1}: ${s.headline}`}
-                className="group flex-1 h-2 flex items-center cursor-pointer"
+                onClick={() => goToStep(idx)}
+                aria-label={`Jump to slide ${idx + 1}`}
+                className="flex-1 h-3 flex items-center cursor-pointer group"
               >
-                <span
-                  className={`w-full h-[3.5px] rounded-full overflow-hidden transition-all group-hover:h-[5px] ${
-                    isDarkStage ? 'bg-white/20' : 'bg-black/14'
+                <div
+                  className={`w-full h-[3px] rounded-full overflow-hidden transition-all ${
+                    dark ? 'bg-white/20 group-hover:bg-white/35' : 'bg-black/14 group-hover:bg-black/28'
                   }`}
                 >
-                  <span
+                  <div
                     style={{
-                      width: `${fillPct}%`,
-                      backgroundColor: isDarkStage ? IMSG.blueDark : IMSG.blueLight,
+                      width: filled ? '100%' : '0%',
+                      backgroundColor: dark
+                        ? isCurrent
+                          ? '#FFFFFF'
+                          : 'rgba(255,255,255,0.72)'
+                        : isCurrent
+                          ? IMSG.blueLight
+                          : 'rgba(0,122,255,0.55)',
                     }}
-                    className="block h-full rounded-full transition-[width] duration-75"
+                    className="h-full rounded-full transition-all duration-200"
                   />
-                </span>
+                </div>
               </button>
             );
           })}
         </div>
 
-        {/* Navigation & Prototype Switcher Bar */}
-        <div className="flex items-center justify-between gap-3">
-          {/* Left: Thread Identity */}
+        {/* Controls Row */}
+        <div className="max-w-[1360px] mx-auto flex items-center justify-between gap-3">
+          {/* Left: Authentic iMessage Group Header with real Contact avatars */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="hidden sm:flex items-center -space-x-1.5">
-              {data.cast.slice(0, 3).map((m) => (
+            <div className="flex items-center -space-x-2 shrink-0">
+              {data.cast.slice(0, 4).map((m) => (
                 <ContactAvatar
                   key={m.id}
                   name={m.name}
                   initials={m.initials}
                   avatarUrl={m.avatarUrl}
                   accentHue={m.accentHue}
-                  size={24}
-                  dark={isDarkStage}
-                  className={isDarkStage ? 'ring-2 ring-black' : 'ring-2 ring-white'}
+                  size={26}
+                  dark={dark}
+                  className={dark ? 'ring-[1.5px] ring-black' : 'ring-[1.5px] ring-white'}
                 />
               ))}
             </div>
             <span
-              className={`text-[14px] font-semibold tracking-tight truncate ${
-                isDarkStage ? 'text-white' : 'text-[#111111]'
+              className={`text-[14px] font-semibold truncate ${
+                dark ? 'text-white' : 'text-[#111111]'
               }`}
             >
               {data.chatName}
             </span>
             {data.isDemo && (
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold shrink-0 ${
-                  isDarkStage
-                    ? 'bg-white/12 text-[#AEAEB2]'
-                    : 'bg-black/7 text-[#525257]'
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                  dark ? 'bg-white/14 text-[#D1D1D6]' : 'bg-black/8 text-[#525257]'
                 }`}
               >
                 Demo
               </span>
             )}
-            <span
-              className={`hidden md:inline text-[12px] font-medium imsg-tabular shrink-0 ${
-                isDarkStage ? 'text-[#AEAEB2]' : 'text-[#636366]'
-              }`}
-            >
-              {playback.isFinale
-                ? 'Export Gallery'
-                : `${playback.currentIndex + 1} / ${slides.length}`}
-            </span>
+            {!isFinale && (
+              <span
+                className={`hidden sm:inline text-[12px] font-medium imsg-tabular shrink-0 ${
+                  dark ? 'text-[#AEAEB2]' : 'text-[#636366]'
+                }`}
+              >
+                {stepIndex + 1} / {deckSteps.length}
+              </span>
+            )}
           </div>
 
-          {/* Right: Controls + Prototype Switcher */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Compact Prototype Switcher */}
+          {/* Right: Prototype Switcher + 9:16 Share + Export Gallery + Mute */}
+          <div className="flex items-center gap-2 shrink-0">
             <nav
-              aria-label="Prototype switcher"
-              className={`hidden md:flex items-center rounded-full p-0.5 text-[12px] font-semibold ${
-                isDarkStage ? 'bg-[#1C1C1E]' : 'bg-[#F2F2F7]'
+              aria-label="Visual prototype switcher"
+              className={`hidden md:inline-flex items-center rounded-full p-0.5 text-[12px] font-semibold ${
+                dark ? 'bg-white/12 text-[#D1D1D6]' : 'bg-black/6 text-[#525257]'
               }`}
             >
               <Link
                 to={`/editorial${preservedQuery}`}
                 className={`px-2.5 py-1 rounded-full transition-colors ${
-                  isDarkStage
-                    ? 'text-[#AEAEB2] hover:text-white'
-                    : 'text-[#525257] hover:text-black'
+                  dark ? 'hover:text-white' : 'hover:text-black'
                 }`}
               >
                 Editorial
               </Link>
               <span
-                className={`px-2.5 py-1 rounded-full ${
-                  isDarkStage ? 'bg-[#0A84FF] text-white' : 'bg-[#007AFF] text-white'
-                }`}
+                style={{ backgroundColor: dark ? IMSG.blueDark : IMSG.blueLight }}
+                className="px-2.5 py-1 rounded-full text-white"
               >
                 iMessage
               </span>
               <Link
                 to={`/zine${preservedQuery}`}
                 className={`px-2.5 py-1 rounded-full transition-colors ${
-                  isDarkStage
-                    ? 'text-[#AEAEB2] hover:text-white'
-                    : 'text-[#525257] hover:text-black'
+                  dark ? 'hover:text-white' : 'hover:text-black'
                 }`}
               >
                 Zine
@@ -346,170 +379,146 @@ function IMessageWrappedInner() {
               <Link
                 to="/"
                 className={`px-2.5 py-1 rounded-full transition-colors ${
-                  isDarkStage
-                    ? 'text-[#AEAEB2] hover:text-white'
-                    : 'text-[#525257] hover:text-black'
+                  dark ? 'hover:text-white' : 'hover:text-black'
                 }`}
               >
                 Chats
               </Link>
             </nav>
 
-            {/* Subtle 9:16 Share Button on every slide */}
-            {!playback.isFinale && playback.slide && (
+            {!isFinale && currentSlide && (
               <button
                 type="button"
-                onClick={() => {
-                  triggerSfx('tick');
-                  setShareTarget({ kind: 'slide', slide: playback.slide! });
-                }}
+                onClick={() => setShareTarget({ kind: 'slide', slide: currentSlide })}
                 className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  isDarkStage
-                    ? 'bg-[#1C1C1E] hover:bg-[#2C2C2E] text-white'
-                    : 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#111111]'
+                  dark
+                    ? 'bg-white/14 hover:bg-white/22 text-white'
+                    : 'bg-black/6 hover:bg-black/12 text-[#111111]'
                 }`}
-                title="Open 9:16 Share Sheet for this slide"
+                title="Preview & copy 9:16 shareout card"
               >
                 <Share size={13} />
-                <span>9:16 Share</span>
+                <span className="hidden sm:inline">9:16 Share</span>
               </button>
             )}
 
-            {/* Jump to Finale Gallery */}
-            {!playback.isFinale && (
+            {!isFinale && (
               <button
                 type="button"
-                onClick={playback.goToFinale}
-                className={`rounded-full p-1.5 sm:px-2.5 sm:py-1.5 text-[12.5px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                  isDarkStage
-                    ? 'bg-[#1C1C1E] hover:bg-[#2C2C2E] text-[#D1D1D6]'
-                    : 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#3A3A3C]'
+                onClick={goToFinale}
+                className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  dark
+                    ? 'bg-white/10 hover:bg-white/18 text-[#D1D1D6]'
+                    : 'bg-black/6 hover:bg-black/12 text-[#3A3A3C]'
                 }`}
-                title="Open Finale Export Gallery"
-                aria-label="Open Finale Export Gallery"
+                title="Jump to Export Gallery & Receipts"
               >
-                <Grid2x2 size={14} />
+                <Grid2x2 size={13} />
                 <span className="hidden lg:inline">Export</span>
               </button>
             )}
 
-            {/* Pause / Play */}
-            {!playback.isFinale && (
-              <button
-                type="button"
-                onClick={playback.togglePause}
-                className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
-                  isDarkStage
-                    ? 'bg-[#1C1C1E] hover:bg-[#2C2C2E] text-white'
-                    : 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#111111]'
-                }`}
-                aria-label={playback.isPaused ? 'Resume playback' : 'Pause playback'}
-                title={playback.isPaused ? 'Resume (Space)' : 'Pause (Space)'}
-              >
-                {playback.isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
-              </button>
-            )}
-
-            {/* Mute Toggle */}
             <button
               type="button"
               onClick={toggleMute}
               className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
-                isDarkStage
-                  ? 'bg-[#1C1C1E] hover:bg-[#2C2C2E] text-white'
-                  : 'bg-[#F2F2F7] hover:bg-[#E5E5EA] text-[#111111]'
+                dark
+                  ? 'bg-white/12 hover:bg-white/22 text-white'
+                  : 'bg-black/6 hover:bg-black/12 text-[#111111]'
               }`}
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              title={muted ? 'Unmute soundtrack & SFX' : 'Mute soundtrack & SFX'}
+              title={muted ? 'Unmute audio' : 'Mute audio'}
             >
-              {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Stage: Story Slides OR Finale Export Gallery */}
-      {playback.isFinale ? (
+      {/* Main View: Full-bleed Widescreen Slide OR Finale Export Gallery */}
+      {isFinale ? (
         <FinaleGallery
           data={data}
           initialForensicsOpen={initialForensicsParam === '1'}
-          onReplay={playback.restart}
-          onJumpToSlide={(idx) => playback.goTo(idx)}
+          onReplay={restart}
+          onJumpToSlide={goToSlideIndex}
           onOpenShare={(target) => setShareTarget(target)}
-          onActionSfx={() => triggerSfx('tick')}
+          onActionSfx={() => triggerSfx('shutter')}
         />
-      ) : playback.slide ? (
-        <>
-          <SlideRenderer
-            slide={playback.slide}
-            data={data}
-            beat={playback.beat}
-            onSelectMember={(member) => {
-              triggerSfx('tick');
-              setSelectedMember(member);
-            }}
-            onGoToFinale={playback.goToFinale}
-            onRevealNow={playback.next}
-          />
+      ) : (
+        <main
+          onClick={handleStageClick}
+          className="relative h-screen w-screen overflow-hidden cursor-pointer"
+        >
+          {currentStep && (
+            <SlideRenderer
+              step={currentStep}
+              data={data}
+              onSelectMember={(member) => setSelectedMember(member)}
+              onGoToFinale={goToFinale}
+              onNext={next}
+            />
+          )}
 
-          {/* Quiet edge navigation arrows for mouse discoverability */}
+          {/* Crisp manual left / right navigation buttons */}
           <div
             data-interactive="true"
-            className="fixed bottom-4 left-6 right-6 z-20 flex items-center justify-between pointer-events-none"
+            className="fixed bottom-5 inset-x-0 px-6 pointer-events-none flex items-center justify-between max-w-[1360px] mx-auto"
           >
             <button
               type="button"
-              onClick={playback.prev}
-              className={`pointer-events-auto w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
-                isDarkStage
-                  ? 'bg-white/10 hover:bg-white/18 text-white'
-                  : 'bg-black/6 hover:bg-black/12 text-[#111111]'
+              onClick={prev}
+              disabled={stepIndex === 0}
+              className={`pointer-events-auto h-10 px-4 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold transition-all cursor-pointer disabled:opacity-25 disabled:cursor-default ${
+                dark
+                  ? 'bg-white/12 hover:bg-white/22 text-white'
+                  : 'bg-black/6 hover:bg-black/14 text-[#111111]'
               }`}
               aria-label="Previous slide"
-              title="Previous (←)"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={16} />
+              <span className="hidden sm:inline">Back</span>
             </button>
 
             <span
-              className={`text-[11.5px] font-medium select-none hidden sm:inline ${
-                isDarkStage ? 'text-[#8E8E93]' : 'text-[#6E6E73]'
+              className={`hidden md:inline text-[12px] font-medium imsg-tabular ${
+                dark ? 'text-[#8E8E93]' : 'text-[#636366]'
               }`}
             >
-              Click or ← / → to navigate · Space to {playback.isPaused ? 'resume' : 'pause'}
+              Click or press ← / → to navigate
             </span>
 
             <button
               type="button"
-              onClick={playback.next}
-              className={`pointer-events-auto w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
-                isDarkStage
-                  ? 'bg-white/10 hover:bg-white/18 text-white'
-                  : 'bg-black/6 hover:bg-black/12 text-[#111111]'
+              onClick={next}
+              className={`pointer-events-auto h-10 px-4 rounded-full inline-flex items-center gap-1.5 text-[13px] font-semibold transition-all cursor-pointer ${
+                dark
+                  ? 'bg-[#0A84FF] hover:bg-[#1E8FFF] text-white'
+                  : 'bg-[#007AFF] hover:bg-[#0066D6] text-white'
               }`}
               aria-label="Next slide"
-              title="Next (→)"
             >
-              <ChevronRight size={18} />
+              <span>{stepIndex + 1 >= deckSteps.length ? 'Export Gallery' : 'Next'}</span>
+              <ChevronRight size={16} />
             </button>
           </div>
-        </>
-      ) : null}
+        </main>
+      )}
 
-      {/* Cast Member Detail Sheet (iOS Contact Info Drawer) */}
+      {/* Cast Member Detail Sheet */}
       {selectedMember && (
         <div
           data-interactive="true"
           onClick={() => setSelectedMember(null)}
-          className="fixed inset-0 z-40 bg-black/65 flex items-center justify-center p-4"
+          className="fixed inset-0 z-40 bg-black/72 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={`${selectedMember.name} Case File`}
+          aria-label={`${selectedMember.name} profile`}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg rounded-[24px] bg-[#1C1C1E] text-white p-6 flex flex-col gap-5"
-            style={{ boxShadow: '0 24px 68px rgba(0,0,0,0.6)' }}
+            style={{ boxShadow: '0 24px 68px rgba(0,0,0,0.65)' }}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5">
@@ -518,14 +527,14 @@ function IMessageWrappedInner() {
                   initials={selectedMember.initials}
                   avatarUrl={selectedMember.avatarUrl}
                   accentHue={selectedMember.accentHue}
-                  size={56}
+                  size={58}
                   dark
                 />
                 <div>
                   <h2 className="text-[24px] font-bold tracking-[-0.02em] text-white leading-tight">
                     {selectedMember.name}
                   </h2>
-                  <div className="text-[14px] font-semibold text-[#0A84FF] mt-0.5">
+                  <div className="text-[14px] font-semibold text-[#0A84FF]">
                     {selectedMember.archetypeTitle}
                   </div>
                 </div>
@@ -533,70 +542,80 @@ function IMessageWrappedInner() {
               <button
                 type="button"
                 onClick={() => setSelectedMember(null)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/18 text-white flex items-center justify-center cursor-pointer"
-                aria-label="Close contact sheet"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                aria-label="Close member details"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-[14px] bg-[#2C2C2E] p-3">
-                <div className="text-[18px] font-bold text-white imsg-tabular">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-[14px] bg-[#2C2C2E] px-4 py-3">
+                <div className="text-[22px] font-bold text-white imsg-tabular">
                   {selectedMember.messageCount.toLocaleString()}
                 </div>
-                <div className="text-[11px] text-[#AEAEB2]">Messages</div>
-              </div>
-              <div className="rounded-[14px] bg-[#2C2C2E] p-3">
-                <div className="text-[18px] font-bold text-[#0A84FF] imsg-tabular">
-                  {selectedMember.sharePct.toFixed(1)}%
+                <div className="text-[12px] text-[#AEAEB2] imsg-tabular">
+                  Messages ({selectedMember.sharePct.toFixed(1)}%)
                 </div>
-                <div className="text-[11px] text-[#AEAEB2]">Chat Share</div>
               </div>
-              <div className="rounded-[14px] bg-[#2C2C2E] p-3">
-                <div className="text-[18px] font-bold text-[#FF453A] imsg-tabular truncate">
+              <div className="rounded-[14px] bg-[#2C2C2E] px-4 py-3">
+                <div className="text-[22px] font-bold text-[#0A84FF] imsg-tabular">
                   {selectedMember.signatureStatValue}
                 </div>
-                <div className="text-[11px] text-[#AEAEB2] truncate">
+                <div className="text-[12px] text-[#AEAEB2]">
                   {selectedMember.signatureStatLabel}
                 </div>
               </div>
             </div>
 
-            <div className="rounded-[16px] bg-[#2C2C2E] p-4">
-              <div className="text-[15px] font-semibold text-white">{selectedMember.tagline}</div>
-              <p className="mt-1.5 text-[13.5px] text-[#D1D1D6] leading-[1.45]">
-                {selectedMember.fullRoast}
-              </p>
-            </div>
+            <CommentaryNote dark>{selectedMember.fullRoast}</CommentaryNote>
 
             {selectedMember.signatureReceipt && (
-              <MessageBubble receipt={selectedMember.signatureReceipt} side="left" dark compact />
+              <div className="rounded-[18px] bg-black/50 p-4 border border-white/8">
+                <div className="text-[11px] font-semibold text-[#8E8E93] mb-2">
+                  Actual iMessage Receipt
+                </div>
+                <MessageBubble
+                  receipt={selectedMember.signatureReceipt}
+                  cast={data.cast}
+                  dark
+                  compact
+                />
+              </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                const m = selectedMember;
-                setSelectedMember(null);
-                setShareTarget({ kind: 'member', member: m });
-              }}
-              className="w-full rounded-[14px] bg-[#0A84FF] hover:bg-[#1E8FFF] text-white font-semibold text-[15px] py-3 px-4 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <Share size={16} />
-              <span>Open 9:16 Contact-Poster Roast Card</span>
-            </button>
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setSelectedMember(null)}
+                className="rounded-full bg-white/10 hover:bg-white/18 text-white font-semibold text-[14px] px-4 py-2 cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const member = selectedMember;
+                  setSelectedMember(null);
+                  setShareTarget({ kind: 'member', member });
+                }}
+                className="rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] text-white font-semibold text-[14px] px-4 py-2 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Share size={14} />
+                <span>Share 9:16 Contact Poster</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Per-Slide or Per-Member 9:16 Share Modal */}
+      {/* 9:16 Share Sheet Modal */}
       {shareTarget && (
         <ShareModal
           target={shareTarget}
           data={data}
           onClose={() => setShareTarget(null)}
-          onActionSfx={() => triggerSfx('tick')}
+          onActionSfx={() => triggerSfx('shutter')}
         />
       )}
     </div>

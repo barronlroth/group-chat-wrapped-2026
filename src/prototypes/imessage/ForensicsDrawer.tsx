@@ -197,7 +197,7 @@ export function ForensicsDrawer({ forensics, open, onToggle }: ForensicsDrawerPr
             </div>
 
             <div className="lg:col-span-5 rounded-[16px] bg-[#141416] p-4 flex flex-col gap-3">
-              <h3 className="text-[14px] font-bold text-white">Top Z-Score Spike Days</h3>
+              <h3 className="text-[14px] font-bold text-white">Busiest Days of {forensics.year}</h3>
               <div className="divide-y divide-white/8">
                 {forensics.topSpikeDays.slice(0, 5).map((day) => (
                   <div
@@ -211,7 +211,7 @@ export function ForensicsDrawer({ forensics, open, onToggle }: ForensicsDrawerPr
                     <div className="flex items-center gap-3">
                       <span className="text-white font-semibold">{day.count} msgs</span>
                       <span className="rounded-full bg-[#FF453A]/18 text-[#FF6961] px-2 py-0.5 text-[11.5px] font-semibold">
-                        {day.multiplier.toFixed(1)}× · z={day.zScore.toFixed(1)}
+                        {day.multiplier.toFixed(1)}× normal
                       </span>
                     </div>
                   </div>

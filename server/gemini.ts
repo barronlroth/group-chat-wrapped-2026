@@ -21,6 +21,7 @@ import {
   type RawMessage,
 } from './imessage.js';
 import type { ForensicComputationResult, PhotoCandidate } from './forensics.js';
+import { resolveHandle } from './contacts.js';
 
 const CACHE_DIR = path.resolve(process.cwd(), '.cache');
 const WRAPPED_CACHE_DIR = path.join(CACHE_DIR, 'wrapped');
@@ -1159,7 +1160,10 @@ function assembleWrappedPayload(
     return {
       id: mf.id,
       name: mf.name,
-      initials: makeInitials(mf.name),
+      initials: (() => {
+        const res = resolveHandle(mf.id, chat.chatId);
+        return res.initials || makeInitials(mf.name);
+      })(),
       avatarUrl: participant?.avatarUrl,
       accentHue: CAST_ACCENT_HUES[idx % CAST_ACCENT_HUES.length],
       messageCount: mf.messageCount,
@@ -1479,7 +1483,7 @@ function assembleWrappedPayload(
           headline: b?.headline || 'HALL OF RECEIPTS: PHOTOGRAPHIC EVIDENCE',
           subhead:
             b?.subhead ||
-            `Curated by Gemini Vision from ${dossier.totalAttachments} attachments (utility screenshots excluded)`,
+            `Top-reacted photos from ${dossier.year} (${dossier.totalAttachments} total attachments)`,
           verdict:
             b?.verdict ||
             'Photographic evidence that would require sworn testimony to explain to HR.',
@@ -1716,7 +1720,7 @@ function assembleWrappedPayload(
       headline: blueprint.topPhotos?.headline || 'HALL OF RECEIPTS: PHOTOGRAPHIC EVIDENCE',
       subhead:
         blueprint.topPhotos?.subhead ||
-        `Curated by Gemini Vision from ${dossier.totalAttachments} attachments`,
+        `Top-reacted photos from ${dossier.year}`,
       verdict:
         blueprint.topPhotos?.verdict ||
         'Real photographs archived permanently in ~/Library/Messages/Attachments.',

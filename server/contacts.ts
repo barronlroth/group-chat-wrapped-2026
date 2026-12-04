@@ -22,6 +22,7 @@ export interface ContactsIndex {
   hasAccess: boolean;
   byPhone: Map<string, ContactRecord>;
   byEmail: Map<string, ContactRecord>;
+  meContact?: ContactRecord;
   loadedAt: number;
 }
 
@@ -29,7 +30,9 @@ export interface ResolvedHandle {
   handleId: string;
   displayName: string;
   firstName?: string;
+  lastName?: string;
   fullName?: string;
+  initials: string;
   isResolved: boolean;
   hasAvatar: boolean;
 }
@@ -110,10 +113,73 @@ function discoverAddressBookDbs(): { dbPaths: string[]; hasAccess: boolean } {
   return { dbPaths, hasAccess: hasAccess && dbPaths.length > 0 };
 }
 
+function stripAddressBookImagePrefix(buf: Buffer): Buffer {
+  // macOS AddressBook CoreData stores a 1-byte type tag (0x01 / 0x02) before JPEG/PNG/GIF/WEBP bytes
+  if (buf.length > 16 && (buf[0] === 0x01 || buf[0] === 0x02)) {
+    const sliced = buf.subarray(1);
+    if (detectImageMime(sliced) !== 'application/octet-stream') {
+      return sliced;
+    }
+    // Also strip prefix for TIFF (II*\0 or MM\0*) or HEIC (ftyp)
+    if (
+      (sliced[0] === 0x49 && sliced[1] === 0x49 && sliced[2] === 0x2a) ||
+      (sliced[0] === 0x4d && sliced[1] === 0x4d && sliced[3] === 0x2a) ||
+      sliced.subarray(4, 8).toString('ascii') === 'ftyp'
+    ) {
+      return sliced;
+    }
+  }
+  return buf;
+}
+
+function pickRealAvatarBuffer(
+  thumb: Uint8Array | null,
+  full: Uint8Array | null,
+): Buffer | undefined {
+  const candidates = [thumb, full]
+    .filter((b): b is Uint8Array => Boolean(b && b.byteLength > 128))
+    .map((b) => stripAddressBookImagePrefix(Buffer.from(b)));
+  // Prefer already-valid JPEG/PNG/WEBP/GIF first
+  const direct = candidates.find((b) => detectImageMime(b) !== 'application/octet-stream');
+  if (direct) return direct;
+  return candidates[0];
+}
+
+function getMacOsFullUserName(): string {
+  try {
+    return execFileSync('id', ['-F'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+export function computeInitialsFromNames(
+  firstName?: string,
+  lastName?: string,
+  fallbackName?: string,
+): string {
+  const f = (firstName ?? '').trim();
+  const l = (lastName ?? '').trim();
+  if (f && l) {
+    return (f[0] + l[0]).toUpperCase();
+  }
+  const source = (fallbackName ?? f).trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  if (parts.length === 1 && parts[0].length > 0) {
+    return parts[0][0].toUpperCase();
+  }
+  return '?';
+}
+
 function readSingleAddressBook(
   dbPath: string,
   byPhone: Map<string, ContactRecord>,
   byEmail: Map<string, ContactRecord>,
+  meFullNameLower: string,
+  meRef: { current?: ContactRecord },
 ): boolean {
   let db: DatabaseSync | null = null;
   try {
@@ -132,11 +198,22 @@ function readSingleAddressBook(
     const imageExpr = recordCols.has('ZIMAGEDATA') ? 'ZIMAGEDATA' : 'NULL AS ZIMAGEDATA';
     const nickExpr = recordCols.has('ZNICKNAME') ? 'ZNICKNAME' : 'NULL AS ZNICKNAME';
     const orgExpr = recordCols.has('ZORGANIZATION') ? 'ZORGANIZATION' : 'NULL AS ZORGANIZATION';
+    const uidExpr = recordCols.has('ZUNIQUEID') ? 'ZUNIQUEID' : 'NULL AS ZUNIQUEID';
+
+    let meUniqueId: string | null = null;
+    try {
+      const infoRow = db.prepare('SELECT ZMEUNIQUEID FROM ZABCDINFO WHERE ZMEUNIQUEID IS NOT NULL LIMIT 1').get() as
+        | { ZMEUNIQUEID?: string | null }
+        | undefined;
+      if (infoRow?.ZMEUNIQUEID) meUniqueId = String(infoRow.ZMEUNIQUEID);
+    } catch {
+      // Ignore missing ZABCDINFO
+    }
 
     const recordsByPk = new Map<number, ContactRecord>();
     const rows = db
       .prepare(
-        `SELECT Z_PK, ZFIRSTNAME, ZLASTNAME, ${nickExpr}, ${orgExpr}, ${thumbExpr}, ${imageExpr} FROM ZABCDRECORD`,
+        `SELECT Z_PK, ZFIRSTNAME, ZLASTNAME, ${nickExpr}, ${orgExpr}, ${thumbExpr}, ${imageExpr}, ${uidExpr} FROM ZABCDRECORD`,
       )
       .all() as Array<{
       Z_PK: number;
@@ -146,6 +223,7 @@ function readSingleAddressBook(
       ZORGANIZATION: string | null;
       ZTHUMBNAILIMAGEDATA: Uint8Array | null;
       ZIMAGEDATA: Uint8Array | null;
+      ZUNIQUEID: string | null;
     }>;
 
     for (const r of rows) {
@@ -156,17 +234,25 @@ function readSingleAddressBook(
       const fullName = [firstName, lastName].filter(Boolean).join(' ') || nickname || organization;
       if (!fullName) continue;
 
-      const rawImg = r.ZTHUMBNAILIMAGEDATA ?? r.ZIMAGEDATA;
-      const avatarData = rawImg && rawImg.byteLength > 0 ? Buffer.from(rawImg) : undefined;
+      const avatarData = pickRealAvatarBuffer(r.ZTHUMBNAILIMAGEDATA, r.ZIMAGEDATA);
 
-      recordsByPk.set(Number(r.Z_PK), {
+      const rec: ContactRecord = {
         firstName: firstName || nickname || organization,
         lastName,
         fullName,
         nickname,
         organization,
         avatarData,
-      });
+      };
+      recordsByPk.set(Number(r.Z_PK), rec);
+
+      const isMeByUid = Boolean(meUniqueId && r.ZUNIQUEID && String(r.ZUNIQUEID) === meUniqueId);
+      const isMeByName = Boolean(meFullNameLower && fullName.toLowerCase() === meFullNameLower);
+      if (isMeByUid || isMeByName) {
+        if (!meRef.current || (!meRef.current.avatarData && rec.avatarData)) {
+          meRef.current = rec;
+        }
+      }
     }
 
     const tables = new Set(
@@ -239,10 +325,12 @@ export function loadContactsIndex(forceReload = false): ContactsIndex {
   const byPhone = new Map<string, ContactRecord>();
   const byEmail = new Map<string, ContactRecord>();
   const { dbPaths } = discoverAddressBookDbs();
+  const meFullNameLower = getMacOsFullUserName().toLowerCase();
+  const meRef: { current?: ContactRecord } = {};
   let readableCount = 0;
 
   for (const dbPath of dbPaths) {
-    if (readSingleAddressBook(dbPath, byPhone, byEmail)) {
+    if (readSingleAddressBook(dbPath, byPhone, byEmail, meFullNameLower, meRef)) {
       readableCount++;
     }
   }
@@ -251,6 +339,7 @@ export function loadContactsIndex(forceReload = false): ContactsIndex {
     hasAccess: readableCount > 0,
     byPhone,
     byEmail,
+    meContact: meRef.current,
     loadedAt: Date.now(),
   };
   return cachedIndex;
@@ -312,8 +401,9 @@ export function setNicknameOverrides(
 }
 
 export function lookupContact(handleId: string): ContactRecord | undefined {
-  if (!handleId || handleId === 'me') return undefined;
+  if (!handleId) return undefined;
   const index = loadContactsIndex();
+  if (handleId === 'me') return index.meContact;
   const emailKey = normalizeEmailKey(handleId);
   if (emailKey) {
     const byMail = index.byEmail.get(emailKey);
@@ -337,7 +427,9 @@ export function resolveHandle(handleId: string, chatId?: string): ResolvedHandle
       handleId,
       displayName: override,
       firstName: override,
+      lastName: contact?.lastName,
       fullName: override,
+      initials: computeInitialsFromNames(contact?.firstName, contact?.lastName, override),
       isResolved: true,
       hasAvatar: Boolean(contact?.avatarData),
     };
@@ -347,10 +439,12 @@ export function resolveHandle(handleId: string, chatId?: string): ResolvedHandle
     return {
       handleId: 'me',
       displayName: 'You',
-      firstName: 'You',
-      fullName: 'You',
+      firstName: contact?.firstName || 'You',
+      lastName: contact?.lastName,
+      fullName: contact?.fullName || 'You',
+      initials: computeInitialsFromNames(contact?.firstName, contact?.lastName, 'You'),
       isResolved: true,
-      hasAvatar: false,
+      hasAvatar: Boolean(contact?.avatarData),
     };
   }
 
@@ -360,15 +454,19 @@ export function resolveHandle(handleId: string, chatId?: string): ResolvedHandle
       handleId,
       displayName: preferred,
       firstName: preferred,
+      lastName: contact.lastName,
       fullName: contact.fullName,
+      initials: computeInitialsFromNames(contact.firstName, contact.lastName, contact.fullName),
       isResolved: true,
       hasAvatar: Boolean(contact.avatarData),
     };
   }
 
+  const fallback = formatFallbackHandle(handleId);
   return {
     handleId,
-    displayName: formatFallbackHandle(handleId),
+    displayName: fallback,
+    initials: computeInitialsFromNames(undefined, undefined, fallback),
     isResolved: false,
     hasAvatar: false,
   };

@@ -1,7 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import {
-  Eye,
-  EyeOff,
   Heart,
   ThumbsUp,
   ThumbsDown,
@@ -17,9 +15,8 @@ import type {
   SlideKind,
   TapbackSummary,
   TapbackType,
-  WrappedSlide,
 } from '../../shared/types';
-import { useBlurControls } from '../../shared/BlurContext';
+import { findCastMember, isReceiptFromMe } from './slideMeta';
 
 export type IMessageSurfaceMode = 'light' | 'dark';
 
@@ -56,7 +53,6 @@ export function getSlideSurfaceMode(kind: SlideKind): IMessageSurfaceMode {
   }
 }
 
-/** Deterministic avatar background in iOS Contact Poster tones */
 export function getContactColor(accentHue: number, dark = false): string {
   const h = ((accentHue % 360) + 360) % 360;
   return dark ? `hsl(${h} 62% 46%)` : `hsl(${h} 68% 48%)`;
@@ -72,8 +68,8 @@ export function getNameHue(name: string): number {
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '??';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0][0].toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
@@ -116,7 +112,7 @@ export function ContactAvatar({
         width: size,
         height: size,
         backgroundColor: bg,
-        fontSize: Math.max(10, Math.round(size * 0.37)),
+        fontSize: Math.max(10, Math.round(size * 0.38)),
       }}
       className={`rounded-full shrink-0 flex items-center justify-center font-semibold tracking-tight text-white select-none ${className}`}
       aria-label={name}
@@ -285,7 +281,7 @@ export function TapbackPill({
   );
 }
 
-/** Oversized courtroom-verdict Tapback stamp used on stat/award slides */
+/** Oversized Tapback stamp used on Reaction Leaderboard cards */
 export function CourtroomTapbackBadge({
   type,
   countText,
@@ -309,7 +305,6 @@ export function CourtroomTapbackBadge({
         className="w-16 h-16 rounded-full flex items-center justify-center relative"
       >
         <TapbackGlyph type={type} size={28} />
-        {/* Classic Apple Messages Tapback trailing thought-dots */}
         <span
           style={{ backgroundColor: accent.bg }}
           className="absolute -bottom-1.5 -left-1 w-3.5 h-3.5 rounded-full"
@@ -332,7 +327,7 @@ export function CourtroomTapbackBadge({
   );
 }
 
-/** Authentic curved SVG iMessage tail that merges seamlessly into rounded-[20px] corners */
+/** Authentic curved SVG iMessage tail */
 function BubbleTail({
   side,
   fill,
@@ -470,9 +465,7 @@ export function UnsentBubble({
 }) {
   const isRight = align === 'right';
   return (
-    <div
-      className={`flex flex-col ${isRight ? 'items-end' : 'items-start'} ${className}`}
-    >
+    <div className={`flex flex-col ${isRight ? 'items-end' : 'items-start'} ${className}`}>
       <div
         className={`px-4 py-2 rounded-[20px] border-[1.5px] border-dashed text-[14px] italic select-none ${
           dark
@@ -495,37 +488,38 @@ export function UnsentBubble({
   );
 }
 
-/** Authentic iMessage chat bubble with curved SVG tail, Tapback overlay, and optional Blur toggle */
+/**
+ * Authentic verbatim iMessage chat bubble.
+ * Strictly obeys Apple Messages color grammar:
+ * - Blue right-aligned ONLY when receipt.isFromMe (sent by You)
+ * - Gray left-aligned with Contact Avatar for every other member
+ */
 export function MessageBubble({
   receipt,
-  side = 'left',
+  cast = [],
   dark = false,
   showSender = true,
   showTime = true,
   showTail = true,
   statusText,
-  allowBlurToggle = true,
   compact = false,
-  exportMode = false,
   className = '',
 }: {
   receipt: HydratedReceipt;
-  side?: 'left' | 'right';
+  cast?: CastMember[];
   dark?: boolean;
   showSender?: boolean;
   showTime?: boolean;
   showTail?: boolean;
   statusText?: string;
-  allowBlurToggle?: boolean;
   compact?: boolean;
-  exportMode?: boolean;
   className?: string;
 }) {
-  const { isBlurred, toggleBlur } = useBlurControls();
-  const blurred = isBlurred(receipt.id);
-  const isRight = side === 'right';
+  const fromMe = isReceiptFromMe(receipt);
+  const side: 'left' | 'right' = fromMe ? 'right' : 'left';
+  const senderMember = findCastMember(cast, receipt.senderId) ?? findCastMember(cast, receipt.senderName);
 
-  const bubbleBg = isRight
+  const bubbleBg = fromMe
     ? dark
       ? IMSG.blueDark
       : IMSG.blueLight
@@ -533,81 +527,71 @@ export function MessageBubble({
       ? IMSG.grayDark
       : IMSG.grayLight;
 
-  const textColor = isRight ? '#FFFFFF' : dark ? '#FFFFFF' : '#111111';
+  const textColor = fromMe ? '#FFFFFF' : dark ? '#FFFFFF' : '#111111';
   const metaColor = dark ? 'text-[#AEAEB2]' : 'text-[#636366]';
 
   return (
-    <div
-      className={`flex flex-col ${isRight ? 'items-end' : 'items-start'} ${className}`}
-    >
+    <div className={`flex flex-col ${fromMe ? 'items-end' : 'items-start'} w-full ${className}`}>
       {(showSender || showTime) && (
         <div
-          className={`flex items-center gap-2 mb-1 px-2 text-[12px] font-medium ${metaColor}`}
+          className={`flex items-center gap-1.5 mb-1 text-[12px] font-medium ${metaColor} ${
+            fromMe ? 'px-1' : 'pl-10 pr-1'
+          }`}
         >
-          {showSender && <span>{receipt.senderName}</span>}
+          {showSender && (
+            <span className={dark ? 'text-[#D1D1D6]' : 'text-[#3A3A3C]'}>
+              {fromMe ? 'You' : receipt.senderName}
+            </span>
+          )}
           {showSender && showTime && <span aria-hidden="true">·</span>}
           {showTime && <span className="imsg-tabular">{receipt.displayTime}</span>}
-          {allowBlurToggle && !exportMode && (
-            <button
-              type="button"
-              data-interactive="true"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleBlur(receipt.id);
-              }}
-              className={`ml-1 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
-                blurred
-                  ? dark
-                    ? 'bg-[#FF453A]/20 text-[#FF6961]'
-                    : 'bg-[#FF3B30]/12 text-[#C82319]'
-                  : dark
-                    ? 'text-[#AEAEB2] hover:bg-white/10 hover:text-white'
-                    : 'text-[#636366] hover:bg-black/6 hover:text-black'
-              }`}
-              title={blurred ? 'Unblur receipt' : 'Blur sensitive receipt'}
-            >
-              {blurred ? <Eye size={11} /> : <EyeOff size={11} />}
-              <span>{blurred ? 'Unblur' : 'Blur'}</span>
-            </button>
-          )}
         </div>
       )}
 
-      <div className="relative max-w-full">
-        {/* Tapbacks docked cleanly on top corner */}
-        {receipt.tapbacks && receipt.tapbacks.length > 0 && (
-          <div
-            className={`absolute -top-3.5 z-10 ${
-              isRight ? '-left-2' : '-right-2'
-            }`}
-          >
-            <TapbackPill tapbacks={receipt.tapbacks} dark={dark} size="sm" />
-          </div>
+      <div className={`flex items-end gap-2 max-w-[92%] ${fromMe ? 'flex-row-reverse' : 'flex-row'}`}>
+        {!fromMe && (
+          <ContactAvatar
+            name={receipt.senderName}
+            initials={senderMember?.initials}
+            avatarUrl={senderMember?.avatarUrl}
+            accentHue={senderMember?.accentHue ?? getNameHue(receipt.senderName)}
+            size={compact ? 26 : 30}
+            dark={dark}
+            className="mb-0.5"
+          />
         )}
 
-        <div
-          style={{
-            backgroundColor: bubbleBg,
-            color: textColor,
-          }}
-          className={`relative rounded-[20px] leading-[1.38] break-words ${
-            compact ? 'px-3.5 py-2.5 text-[14px]' : 'px-4 py-3 text-[16px]'
-          } ${receipt.tapbacks?.length ? 'pt-3.5' : ''}`}
-        >
-          {showTail && <BubbleTail side={side} fill={bubbleBg} />}
-          <span
-            className={`block transition-[filter] duration-200 ${
-              blurred ? 'blur-[7px] select-none' : ''
-            }`}
+        <div className="relative min-w-0">
+          {receipt.tapbacks && receipt.tapbacks.length > 0 && (
+            <div
+              className={`absolute -top-3.5 z-10 ${
+                fromMe ? '-left-2' : '-right-2'
+              }`}
+            >
+              <TapbackPill tapbacks={receipt.tapbacks} dark={dark} size="sm" />
+            </div>
+          )}
+
+          <div
+            style={{
+              backgroundColor: bubbleBg,
+              color: textColor,
+            }}
+            className={`relative rounded-[20px] leading-[1.38] break-words ${
+              compact ? 'px-3.5 py-2.5 text-[14px]' : 'px-4 py-3 text-[15.5px]'
+            } ${receipt.tapbacks?.length ? 'pt-3.5' : ''}`}
           >
-            {receipt.text}
-          </span>
+            {showTail && <BubbleTail side={side} fill={bubbleBg} />}
+            <span className="block">{receipt.text}</span>
+          </div>
         </div>
       </div>
 
       {statusText && (
         <span
-          className={`mt-1 px-2 text-[11px] font-medium imsg-tabular ${metaColor}`}
+          className={`mt-1 text-[11px] font-medium imsg-tabular ${metaColor} ${
+            fromMe ? 'px-1' : 'pl-10 pr-1'
+          }`}
         >
           {statusText}
         </span>
@@ -616,100 +600,72 @@ export function MessageBubble({
   );
 }
 
-/** Static/authored text bubble (for verdicts, annotations, or synthetic UI chrome) */
-export function SimpleBubble({
+/**
+ * Editorial Wrapped commentary note — explicitly NOT an iMessage bubble,
+ * so the viewer can tell instantly what is Wrapped commentary vs. a real text.
+ */
+export function CommentaryNote({
   children,
-  side = 'right',
   dark = false,
-  tone = 'blue',
-  showTail = true,
   className = '',
 }: {
   children: ReactNode;
-  side?: 'left' | 'right';
   dark?: boolean;
-  tone?: 'blue' | 'gray' | 'red';
-  showTail?: boolean;
   className?: string;
 }) {
-  const fill =
-    tone === 'red'
-      ? dark
-        ? IMSG.redDark
-        : IMSG.redLight
-      : tone === 'blue'
-        ? dark
-          ? IMSG.blueDark
-          : IMSG.blueLight
-        : dark
-          ? IMSG.grayDark
-          : IMSG.grayLight;
-
-  const fg = tone === 'gray' ? (dark ? '#FFFFFF' : '#111111') : '#FFFFFF';
-
   return (
     <div
-      style={{ backgroundColor: fill, color: fg }}
-      className={`relative rounded-[20px] px-4 py-3 text-[15px] leading-[1.4] ${className}`}
+      className={`rounded-[16px] px-4 py-3.5 text-[15px] leading-[1.48] ${
+        dark
+          ? 'bg-white/[0.06] text-[#E5E5EA] border border-white/10'
+          : 'bg-[#F5F5F7] text-[#2C2C2E] border border-black/8'
+      } ${className}`}
     >
-      {showTail && <BubbleTail side={side} fill={fill} />}
       {children}
     </div>
   );
 }
 
-/** Authentic iMessage Media Photo Bubble with Tapbacks, Blur toggle, and nested reply */
+/**
+ * Authentic iMessage Media Photo — uncropped (`object-contain`), never chopping off
+ * vertical screenshots or memes, with Tapback badge and optional nested reply.
+ */
 export function PhotoMediaBubble({
   photo,
+  cast = [],
   dark = false,
-  allowBlurToggle = true,
-  exportMode = false,
-  imageHeightClass = 'h-56',
+  maxImageHeight = 320,
 }: {
   photo: HydratedPhotoReceipt;
+  cast?: CastMember[];
   dark?: boolean;
-  allowBlurToggle?: boolean;
-  exportMode?: boolean;
-  imageHeightClass?: string;
+  maxImageHeight?: number;
 }) {
-  const { isBlurred, toggleBlur } = useBlurControls();
   const [imgError, setImgError] = useState(false);
-  const blurred = isBlurred(photo.id);
   const metaColor = dark ? 'text-[#AEAEB2]' : 'text-[#636366]';
+  const senderMember = findCastMember(cast, photo.senderId) ?? findCastMember(cast, photo.senderName);
+  const replyMember = photo.topReply ? findCastMember(cast, photo.topReply.senderName) : undefined;
+  const replyIsMe = photo.topReply?.senderName.trim().toLowerCase() === 'you';
 
   return (
     <div className="flex flex-col items-start w-full">
-      <div className={`flex items-center justify-between w-full mb-3.5 px-1 text-[12px] font-medium ${metaColor}`}>
-        <div className="flex items-center gap-1.5">
-          <span className={dark ? 'text-white font-semibold' : 'text-[#111111] font-semibold'}>
-            {photo.senderName}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="imsg-tabular">{photo.displayTime}</span>
-        </div>
-        {allowBlurToggle && !exportMode && (
-          <button
-            type="button"
-            data-interactive="true"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleBlur(photo.id);
-            }}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
-              blurred
-                ? 'bg-[#FF3B30]/15 text-[#D70015]'
-                : dark
-                  ? 'bg-white/10 text-white hover:bg-white/18'
-                  : 'bg-black/6 text-[#1C1C1E] hover:bg-black/12'
-            }`}
-          >
-            {blurred ? <Eye size={11} /> : <EyeOff size={11} />}
-            <span>{blurred ? 'Unblur photo' : 'Blur photo'}</span>
-          </button>
-        )}
+      <div className={`flex items-center gap-2 mb-3 px-1 text-[12px] font-medium ${metaColor}`}>
+        <ContactAvatar
+          name={photo.senderName}
+          initials={senderMember?.initials}
+          avatarUrl={senderMember?.avatarUrl}
+          accentHue={senderMember?.accentHue ?? getNameHue(photo.senderName)}
+          size={24}
+          dark={dark}
+        />
+        <span className={dark ? 'text-white font-semibold' : 'text-[#111111] font-semibold'}>
+          {photo.senderName}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span className="imsg-tabular">{photo.displayTime}</span>
       </div>
 
-      {/* Rounded iMessage media bubble */}
+      {/* Uncropped media container */}
       <div className="relative w-full">
         {photo.tapbacks.length > 0 && (
           <div className="absolute -top-3 left-3 z-20">
@@ -718,13 +674,13 @@ export function PhotoMediaBubble({
         )}
 
         <div
-          className={`relative w-full ${imageHeightClass} rounded-[18px] overflow-hidden ${
-            dark ? 'bg-[#1C1C1E]' : 'bg-[#E9E9EB]'
+          className={`relative w-full rounded-[18px] overflow-hidden flex items-center justify-center p-2 ${
+            dark ? 'bg-[#1C1C1E]' : 'bg-[#F2F2F7]'
           }`}
           style={{
             boxShadow: dark
               ? '0 8px 24px rgba(0,0,0,0.45)'
-              : '0 8px 22px rgba(0,0,0,0.09)',
+              : '0 6px 20px rgba(0,0,0,0.08)',
           }}
         >
           {!imgError ? (
@@ -732,45 +688,36 @@ export function PhotoMediaBubble({
               src={photo.imageUrl}
               alt={photo.caption}
               onError={() => setImgError(true)}
-              className={`w-full h-full object-cover transition-[filter] duration-200 ${
-                blurred ? 'blur-[18px] scale-105' : ''
-              }`}
+              style={{ maxHeight: maxImageHeight }}
+              className="w-auto max-w-full h-auto object-contain rounded-[12px]"
             />
           ) : (
             <div
-              className={`w-full h-full flex flex-col items-center justify-center p-5 text-center ${
-                dark ? 'bg-[#1C1C1E] text-[#AEAEB2]' : 'bg-[#E9E9EB] text-[#636366]'
-              } ${blurred ? 'blur-[12px]' : ''}`}
+              style={{ height: Math.min(220, maxImageHeight) }}
+              className={`w-full flex flex-col items-center justify-center p-5 text-center ${
+                dark ? 'text-[#AEAEB2]' : 'text-[#636366]'
+              }`}
             >
               <ImageIcon size={28} className="mb-2 opacity-70" />
               <span className="text-[13px] font-semibold">Attachment #{photo.attachmentId}</span>
               <span className="text-[12px] mt-1 max-w-[30ch] opacity-85">{photo.caption}</span>
             </div>
           )}
-
-          {blurred && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/25">
-              <span className="rounded-full bg-black/75 text-white px-3 py-1 text-[12px] font-semibold">
-                Hidden for Shareout
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
-      {/* Caption */}
+      {/* Editorial caption (clearly outside iMessage bubble) */}
       <p
-        className={`mt-2.5 text-[13.5px] leading-[1.4] px-1 ${
+        className={`mt-2.5 text-[13.5px] leading-[1.42] px-1 ${
           dark ? 'text-[#D1D1D6]' : 'text-[#3A3A3C]'
         }`}
       >
         {photo.caption}
       </p>
 
-      {/* Nested iMessage thread reply underneath */}
+      {/* Real nested iMessage reply underneath */}
       {photo.topReply && (
-        <div className="flex items-start gap-2 mt-2 pl-3 w-full">
-          {/* Authentic curved iMessage thread reply connector */}
+        <div className="flex items-start gap-2 mt-2 pl-2 w-full">
           <svg
             width="18"
             height="24"
@@ -787,13 +734,33 @@ export function PhotoMediaBubble({
             />
           </svg>
           <div className="flex flex-col items-start min-w-0">
-            <span className={`text-[11px] font-medium mb-0.5 ${metaColor}`}>
-              {photo.topReply.senderName} · {photo.topReply.displayTime}
-            </span>
+            <div className={`flex items-center gap-1.5 text-[11px] font-medium mb-0.5 ${metaColor}`}>
+              {!replyIsMe && (
+                <ContactAvatar
+                  name={photo.topReply.senderName}
+                  initials={replyMember?.initials}
+                  avatarUrl={replyMember?.avatarUrl}
+                  accentHue={replyMember?.accentHue ?? getNameHue(photo.topReply.senderName)}
+                  size={18}
+                  dark={dark}
+                />
+              )}
+              <span>
+                {photo.topReply.senderName} · {photo.topReply.displayTime}
+              </span>
+            </div>
             <div
-              className={`rounded-[16px] px-3 py-2 text-[13.5px] leading-[1.35] ${
-                dark ? 'bg-[#2C2C2E] text-white' : 'bg-[#E9E9EB] text-[#111111]'
-              }`}
+              style={{
+                backgroundColor: replyIsMe
+                  ? dark
+                    ? IMSG.blueDark
+                    : IMSG.blueLight
+                  : dark
+                    ? IMSG.grayDark
+                    : IMSG.grayLight,
+                color: replyIsMe ? '#FFFFFF' : dark ? '#FFFFFF' : '#111111',
+              }}
+              className="rounded-[16px] px-3 py-2 text-[13.5px] leading-[1.35]"
             >
               {photo.topReply.text}
             </div>
@@ -819,7 +786,7 @@ export function LinkPreviewBubble({
   dark?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-end w-full">
+    <div className="flex flex-col items-start w-full">
       <div
         className={`w-full rounded-[18px] overflow-hidden ${
           dark ? 'bg-[#2C2C2E] text-white' : 'bg-[#F2F2F7] text-[#111111]'
@@ -869,87 +836,4 @@ export function LinkPreviewBubble({
       </span>
     </div>
   );
-}
-
-/** Extract all blurrable receipt/photo IDs from any slide so the Share Sheet can list them */
-export interface BlurrableItem {
-  id: string;
-  label: string;
-  preview: string;
-}
-
-export function extractBlurrableItemsFromSlide(slide: WrappedSlide): BlurrableItem[] {
-  const items: BlurrableItem[] = [];
-  const pushReceipt = (r?: HydratedReceipt) => {
-    if (!r) return;
-    items.push({
-      id: r.id,
-      label: `${r.senderName} (${r.displayTime})`,
-      preview: r.text,
-    });
-  };
-
-  switch (slide.kind) {
-    case 'the-incident':
-      slide.receipts.forEach(pushReceipt);
-      break;
-    case 'aged-like-milk':
-      slide.pairs.forEach((p) => {
-        pushReceipt(p.before);
-        pushReceipt(p.after);
-      });
-      break;
-    case 'delusion-index':
-      slide.items.forEach((i) => pushReceipt(i.receipt));
-      break;
-    case 'room-killer-monologue':
-      pushReceipt(slide.roomKiller.receipt);
-      slide.monologue.receipts.forEach(pushReceipt);
-      break;
-    case 'secret-one-on-one':
-      slide.receipts.forEach(pushReceipt);
-      break;
-    case 'zero-context':
-      slide.receipts.forEach(pushReceipt);
-      break;
-    case 'top-photos':
-      slide.photos.forEach((p) =>
-        items.push({
-          id: p.id,
-          label: `Photo by ${p.senderName} (${p.displayTime})`,
-          preview: p.caption,
-        }),
-      );
-      break;
-    case 'three-am-demon':
-      slide.receipts.forEach(pushReceipt);
-      break;
-    case 'link-spammer':
-      pushReceipt(slide.receipt);
-      break;
-    case 'yap-vs-ghost':
-      pushReceipt(slide.ghost.comebackReceipt);
-      break;
-    case 'left-on-crickets':
-      slide.receipts.forEach(pushReceipt);
-      break;
-    case 'cast-grid':
-      slide.members.forEach((m) => pushReceipt(m.signatureReceipt));
-      break;
-    default:
-      break;
-  }
-
-  return items;
-}
-
-export function extractBlurrableItemsFromMember(member: CastMember): BlurrableItem[] {
-  if (!member.signatureReceipt) return [];
-  return [
-    {
-      id: member.signatureReceipt.id,
-      label: `${member.name} (${member.signatureReceipt.displayTime})`,
-      preview: member.signatureReceipt.text,
-    },
-  ];
 }

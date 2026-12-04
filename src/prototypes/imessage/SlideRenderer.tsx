@@ -12,13 +12,13 @@ import {
 } from 'lucide-react';
 import type { CastMember, WrappedPayload, WrappedSlide } from '../../shared/types';
 import {
+  CommentaryNote,
   ContactAvatar,
   CourtroomTapbackBadge,
   IMSG,
   LinkPreviewBubble,
   MessageBubble,
   PhotoMediaBubble,
-  SimpleBubble,
   TapbackGlyph,
   TimestampDivider,
   TypingIndicatorBubble,
@@ -26,6 +26,11 @@ import {
   getNameHue,
   getSlideSurfaceMode,
 } from './primitives';
+import {
+  findCastMember,
+  getSlideHeaderCopy,
+  type LinearDeckStep,
+} from './slideMeta';
 
 const IMSG_SPRING = {
   type: 'spring' as const,
@@ -42,95 +47,97 @@ const SLAM_SPRING = {
 };
 
 interface SlideRendererProps {
-  slide: WrappedSlide;
+  step: LinearDeckStep;
   data: WrappedPayload;
-  beat: 'tease' | 'reveal';
   onSelectMember: (member: CastMember) => void;
   onGoToFinale: () => void;
-  onRevealNow: () => void;
+  onNext: () => void;
 }
 
 export function SlideRenderer({
-  slide,
+  step,
   data,
-  beat,
   onSelectMember,
   onGoToFinale,
-  onRevealNow,
+  onNext,
 }: SlideRendererProps) {
+  const { slide } = step;
   const mode = getSlideSurfaceMode(slide.kind);
   const dark = mode === 'dark';
 
-  // 2-Beat Suspense Tease Screen (live animated iMessage typing indicator!)
-  if (beat === 'tease' && slide.suspense) {
+  // Standalone Suspense Tease Slide (first-class linear slide — no interstitial trap)
+  if (step.type === 'tease' && slide.suspense) {
+    const header = getSlideHeaderCopy(slide, data);
     const culpritGuess = inferTypingSender(slide);
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center px-8 pt-24 pb-12">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-2xl flex flex-col items-center text-center"
-        >
-          <TimestampDivider
-            label="Today · Live Forensic Readout"
-            dark={dark}
-            className="mb-8"
-          />
-
-          <h1
-            className={`text-[clamp(2.1rem,4.5vw,3.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-balance ${
-              dark ? 'text-white' : 'text-[#111111]'
-            }`}
-          >
-            {slide.suspense.setupLine}
-          </h1>
-
-          {slide.suspense.setupSubline && (
-            <p
-              className={`mt-4 text-[19px] leading-[1.4] max-w-[46ch] ${
-                dark ? 'text-[#AEAEB2]' : 'text-[#525257]'
-              }`}
-            >
-              {slide.suspense.setupSubline}
-            </p>
-          )}
-
+      <div className="w-full h-full flex flex-col items-center justify-center px-8 pt-24 pb-20">
+        <AnimatePresence mode="wait">
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ ...IMSG_SPRING, delay: 0.12 }}
-            className="mt-10 flex flex-col items-center gap-3"
+            key={step.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full max-w-2xl flex flex-col items-center text-center"
           >
-            <TypingIndicatorBubble senderName={culpritGuess} dark={dark} />
-            <button
-              type="button"
-              data-interactive="true"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRevealNow();
-              }}
-              className={`mt-2 text-[12px] font-medium px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                dark
-                  ? 'text-[#AEAEB2] hover:bg-white/10 hover:text-white'
-                  : 'text-[#636366] hover:bg-black/6 hover:text-black'
+            <h1
+              className={`text-[clamp(1.6rem,3vw,2.4rem)] font-bold leading-[1.1] tracking-[-0.025em] ${
+                dark ? 'text-[#0A84FF]' : 'text-[#007AFF]'
               }`}
             >
-              Click or wait to reveal receipt
-            </button>
+              {header.categoryTitle}
+            </h1>
+
+            <p
+              className={`mt-5 text-[clamp(1.9rem,4vw,3.3rem)] font-bold leading-[1.08] tracking-[-0.03em] text-balance ${
+                dark ? 'text-white' : 'text-[#111111]'
+              }`}
+            >
+              {slide.suspense.setupLine}
+            </p>
+
+            {slide.suspense.setupSubline && (
+              <p
+                className={`mt-4 text-[18px] leading-[1.45] max-w-[46ch] ${
+                  dark ? 'text-[#AEAEB2]' : 'text-[#525257]'
+                }`}
+              >
+                {slide.suspense.setupSubline}
+              </p>
+            )}
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ ...IMSG_SPRING, delay: 0.1 }}
+              className="mt-9 flex flex-col items-center gap-4"
+            >
+              <TypingIndicatorBubble senderName={culpritGuess} dark={dark} />
+              <button
+                type="button"
+                data-interactive="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onNext();
+                }}
+                className="mt-1 rounded-full bg-[#0A84FF] hover:bg-[#1E8FFF] text-white text-[14px] font-semibold px-5 py-2.5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span>Reveal the Receipts</span>
+                <ArrowRight size={15} />
+              </button>
+            </motion.div>
           </motion.div>
-        </motion.div>
+        </AnimatePresence>
       </div>
     );
   }
 
   return (
-    <div className="w-full h-full flex flex-col justify-center px-6 md:px-14 lg:px-20 pt-22 pb-10 overflow-hidden">
+    <div className="w-full h-full flex flex-col justify-center px-6 md:px-14 lg:px-20 pt-22 pb-16 overflow-y-auto imsg-scroll">
       <div className="w-full max-w-[1160px] mx-auto">
         <AnimatePresence mode="wait">
           <motion.div
-            key={`${slide.id}-${beat}`}
-            initial={{ opacity: 0, y: 18, scale: 0.985 }}
+            key={step.id}
+            initial={{ opacity: 0, y: 16, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={SLAM_SPRING}
           >
@@ -145,84 +152,90 @@ export function SlideRenderer({
 function inferTypingSender(slide: WrappedSlide): string {
   switch (slide.kind) {
     case 'the-incident':
-      return slide.receipts[0]?.senderName ? `${slide.receipts[0].senderName} is typing` : 'Incoming receipt';
+      return 'Pulling thread history';
     case 'room-killer-monologue':
-      return 'Forensic thread';
+      return 'Pulling thread history';
     case 'link-spammer':
-      return 'Incoming Instagram Reel';
+      return 'Incoming link';
     case 'three-am-demon':
-      return '2:41 AM notification';
+      return 'Late-night message';
     case 'dirty-deleter':
       return 'Someone is unsending';
     default:
-      return 'Incoming receipt';
+      return 'Incoming message';
   }
 }
 
-/** Shared slide title + subhead block — strictly NO eyebrow kicker above the heading */
+/**
+ * Spotify-Wrapped-style Category H1 + Editorialized Subtitle.
+ * Strictly NO eyebrow kicker above H1; H1 names the clear category immediately.
+ */
 function SlideHeading({
-  headline,
-  subhead,
+  slide,
+  data,
   dark,
   align = 'left',
 }: {
-  headline: string;
-  subhead?: string;
+  slide: WrappedSlide;
+  data: WrappedPayload;
   dark: boolean;
   align?: 'left' | 'center';
 }) {
+  const { categoryTitle, editorialSubtitle, contextLine } = getSlideHeaderCopy(slide, data);
+
   return (
     <div className={align === 'center' ? 'text-center mx-auto max-w-3xl' : 'max-w-3xl'}>
       <h1
-        className={`text-[clamp(2rem,4.1vw,3.6rem)] font-bold leading-[1.04] tracking-[-0.03em] text-balance ${
+        className={`text-[clamp(1.9rem,3.7vw,3.2rem)] font-bold leading-[1.06] tracking-[-0.03em] text-balance ${
           dark ? 'text-white' : 'text-[#111111]'
         }`}
       >
-        {headline}
+        {categoryTitle}
       </h1>
-      {subhead && (
+      {editorialSubtitle && (
         <p
-          className={`mt-2.5 text-[17px] md:text-[18px] leading-[1.4] ${
+          className={`mt-2 text-[clamp(1.05rem,1.6vw,1.35rem)] font-semibold leading-[1.3] tracking-[-0.015em] ${
+            dark ? 'text-[#0A84FF]' : 'text-[#007AFF]'
+          }`}
+        >
+          {editorialSubtitle}
+        </p>
+      )}
+      {contextLine && (
+        <p
+          className={`mt-1.5 text-[15px] leading-[1.42] ${
             dark ? 'text-[#AEAEB2]' : 'text-[#525257]'
           }`}
         >
-          {subhead}
+          {contextLine}
         </p>
       )}
     </div>
   );
 }
 
-/** Verdict footer bubble styled as an outgoing blue iMessage response */
-function VerdictBar({
-  verdict,
-  dark,
-  status = 'Delivered',
-  className = '',
+/** Helper to render a CastMember avatar by name/id with real photo & First+Last initials */
+function MemberAvatar({
+  data,
+  idOrName,
+  size = 44,
+  dark = false,
 }: {
-  verdict: string;
-  dark: boolean;
-  status?: string;
-  className?: string;
+  data: WrappedPayload;
+  idOrName: string;
+  size?: number;
+  dark?: boolean;
 }) {
+  const m = findCastMember(data.cast, idOrName);
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...IMSG_SPRING, delay: 0.18 }}
-      className={`flex flex-col items-end ${className}`}
-    >
-      <SimpleBubble side="right" dark={dark} tone="blue" className="max-w-[58ch] font-medium">
-        {verdict}
-      </SimpleBubble>
-      <span
-        className={`mt-1 px-2 text-[11px] font-medium imsg-tabular ${
-          dark ? 'text-[#8E8E93]' : 'text-[#636366]'
-        }`}
-      >
-        {status}
-      </span>
-    </motion.div>
+    <ContactAvatar
+      name={m?.name ?? idOrName}
+      initials={m?.initials}
+      avatarUrl={m?.avatarUrl}
+      accentHue={m?.accentHue ?? getNameHue(idOrName)}
+      size={size}
+      dark={dark}
+    />
   );
 }
 
@@ -237,12 +250,13 @@ function renderSlideContent(
     /* =====================================================================
      * 1. OPENER (Anchor 1 — Midnight Dark)
      * =================================================================== */
-    case 'opener':
+    case 'opener': {
+      const header = getSlideHeaderCopy(slide, data);
       return (
         <div className="flex flex-col items-center text-center">
-          {/* Overlapping iOS Group Chat Avatar Stack */}
+          {/* Overlapping iOS Group Chat Avatar Stack with real Contact photos */}
           <motion.div
-            initial={{ scale: 0.85, opacity: 0 }}
+            initial={{ scale: 0.88, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={IMSG_SPRING}
             className="flex items-center justify-center -space-x-3 mb-6"
@@ -254,27 +268,28 @@ function renderSlideContent(
                 initials={m.initials}
                 avatarUrl={m.avatarUrl}
                 accentHue={m.accentHue}
-                size={54}
+                size={58}
                 dark
                 className="ring-[3px] ring-black"
               />
             ))}
           </motion.div>
 
-          <h1 className="text-[clamp(2.8rem,6vw,5.4rem)] font-bold leading-[0.98] tracking-[-0.035em] text-white text-balance max-w-4xl">
-            {slide.headline}
+          <h1 className="text-[clamp(2.4rem,5.2vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.035em] text-white text-balance max-w-4xl">
+            {header.categoryTitle}
           </h1>
 
-          <p className="mt-4 text-[20px] text-[#AEAEB2] font-medium">
-            {slide.subhead || slide.seasonSubtitle}
-          </p>
+          {header.editorialSubtitle && (
+            <p className="mt-3.5 text-[clamp(1.2rem,2.2vw,1.75rem)] text-[#0A84FF] font-semibold tracking-[-0.02em] max-w-3xl text-balance">
+              {header.editorialSubtitle}
+            </p>
+          )}
 
-          {/* Giant crisp telemetry strip */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ ...IMSG_SPRING, delay: 0.12 }}
-            className="mt-9 grid grid-cols-3 gap-6 md:gap-12 border-y border-white/12 py-5 px-4 w-full max-w-2xl"
+            transition={{ ...IMSG_SPRING, delay: 0.1 }}
+            className="mt-8 grid grid-cols-3 gap-6 md:gap-12 border-y border-white/12 py-5 px-4 w-full max-w-2xl"
           >
             <div>
               <div className="text-[clamp(1.8rem,3.4vw,2.8rem)] font-bold text-[#0A84FF] imsg-tabular tracking-[-0.03em]">
@@ -292,55 +307,45 @@ function renderSlideContent(
               <div className="text-[clamp(1.8rem,3.4vw,2.8rem)] font-bold text-white imsg-tabular tracking-[-0.03em]">
                 {slide.castCount}
               </div>
-              <div className="text-[13px] text-[#AEAEB2] mt-0.5">Defendants</div>
+              <div className="text-[13px] text-[#AEAEB2] mt-0.5">Members</div>
             </div>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...IMSG_SPRING, delay: 0.22 }}
-            className="mt-8 flex flex-col items-center"
-          >
-            <SimpleBubble side="right" dark tone="blue" className="max-w-xl text-[17px] font-medium">
-              {slide.verdict}
-            </SimpleBubble>
-            <span className="mt-1.5 text-[11px] font-medium text-[#8E8E93] imsg-tabular">
-              Read by {slide.castCount} · ~/Library/Messages/chat.db
-            </span>
-          </motion.div>
+          <CommentaryNote dark className="mt-7 max-w-2xl text-center text-[16px]">
+            {slide.verdict}
+          </CommentaryNote>
         </div>
       );
+    }
 
     /* =====================================================================
-     * 2. MACRO CHAOS (Anchor 2 — Daylight Light)
+     * 2. MACRO CHAOS — MOST ACTIVE MONTH (Anchor 2 — Daylight Light)
      * =================================================================== */
     case 'macro-chaos': {
       const maxCount = Math.max(1, ...slide.monthlyCounts.map((m) => m.count));
       return (
-        <div className="flex flex-col gap-7">
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-            <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={dark} />
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
+            <SlideHeading slide={slide} data={data} dark={false} />
             <div className="flex items-baseline gap-2 shrink-0">
-              <span className="text-[clamp(3.2rem,5.8vw,5.2rem)] font-bold tracking-[-0.035em] leading-none text-[#007AFF] imsg-tabular">
+              <span className="text-[clamp(2.8rem,5vw,4.5rem)] font-bold tracking-[-0.035em] leading-none text-[#007AFF] imsg-tabular">
                 {slide.totalMessages.toLocaleString()}
               </span>
-              <span className="text-[15px] font-semibold text-[#636366]">texts</span>
+              <span className="text-[15px] font-semibold text-[#636366]">total messages</span>
             </div>
           </div>
 
-          {/* Apple Screen Time / Messages Monthly Telemetry Chart */}
-          <div className="rounded-[20px] bg-[#F5F5F7] p-6 md:p-7">
+          <div className="rounded-[20px] bg-[#F5F5F7] p-6">
             <div className="flex items-center justify-between mb-5">
               <span className="text-[14px] font-semibold text-[#111111]">
-                2026 Monthly Message Volume
+                {data.year} Monthly Message Volume
               </span>
               <span className="text-[13px] font-semibold text-[#FF3B30] imsg-tabular">
-                Peak: {slide.busiestMonth} ({maxCount.toLocaleString()})
+                Peak: {slide.busiestMonth} ({maxCount.toLocaleString()} msgs)
               </span>
             </div>
 
-            <div className="grid grid-cols-12 gap-2 md:gap-3 items-end h-44">
+            <div className="grid grid-cols-12 gap-2 md:gap-3 items-end h-40">
               {slide.monthlyCounts.map((m, i) => {
                 const isPeak = m.count === maxCount;
                 const heightPct = Math.max(8, Math.round((m.count / maxCount) * 100));
@@ -357,8 +362,8 @@ function renderSlideContent(
                       initial={{ scaleY: 0 }}
                       animate={{ scaleY: 1 }}
                       transition={{
-                        duration: 0.55,
-                        delay: i * 0.03,
+                        duration: 0.5,
+                        delay: i * 0.025,
                         ease: [0.16, 1, 0.3, 1],
                       }}
                       style={{
@@ -374,110 +379,99 @@ function renderSlideContent(
               })}
             </div>
 
-            {/* Clean hairline telemetry row */}
-            <div className="mt-6 pt-5 border-t border-black/8 grid grid-cols-3 gap-4">
+            <div className="mt-5 pt-4 border-t border-black/8 grid grid-cols-3 gap-4">
               <div>
                 <div className="text-[12px] font-medium text-[#636366]">Peak Hour</div>
-                <div className="text-[22px] font-bold text-[#111111] imsg-tabular mt-0.5">
+                <div className="text-[21px] font-bold text-[#111111] imsg-tabular mt-0.5">
                   {slide.peakHourLabel}
                 </div>
               </div>
               <div>
-                <div className="text-[12px] font-medium text-[#636366]">Most Unhinged Day</div>
-                <div className="text-[22px] font-bold text-[#111111] mt-0.5">
+                <div className="text-[12px] font-medium text-[#636366]">Busiest Day of Week</div>
+                <div className="text-[21px] font-bold text-[#111111] mt-0.5">
                   {slide.peakDayOfWeek}s
                 </div>
               </div>
               <div>
-                <div className="text-[12px] font-medium text-[#636366]">Longest Streak</div>
-                <div className="text-[22px] font-bold text-[#007AFF] imsg-tabular mt-0.5">
+                <div className="text-[12px] font-medium text-[#636366]">Longest Active Streak</div>
+                <div className="text-[21px] font-bold text-[#007AFF] imsg-tabular mt-0.5">
                   {slide.longestStreakDays} days
                 </div>
               </div>
             </div>
           </div>
 
-          <VerdictBar verdict={slide.verdict} dark={dark} status="Read by everyone" />
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
         </div>
       );
     }
 
     /* =====================================================================
-     * 3. THE INCIDENT (Dynamic — Midnight Dark)
+     * 3. THE INCIDENT — MOST ACTIVE DAY (Dynamic — Midnight Dark)
      * =================================================================== */
     case 'the-incident':
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <SlideHeading headline={slide.headline} subhead={slide.subhead} dark />
+            <SlideHeading slide={slide} data={data} dark />
 
-            <div className="flex items-baseline gap-5 pt-2 border-t border-white/12">
+            <div className="flex items-baseline gap-6 pt-3 border-t border-white/12">
               <div>
-                <div className="text-[44px] font-bold leading-none text-[#FF453A] imsg-tabular tracking-[-0.03em]">
+                <div className="text-[42px] font-bold leading-none text-[#FF453A] imsg-tabular tracking-[-0.03em]">
                   {slide.spikeMultiplier.toFixed(1)}×
                 </div>
-                <div className="text-[13px] text-[#AEAEB2] mt-1">Above daily baseline</div>
+                <div className="text-[13px] text-[#AEAEB2] mt-1">Busier than a normal day</div>
               </div>
               <div>
-                <div className="text-[44px] font-bold leading-none text-white imsg-tabular tracking-[-0.03em]">
+                <div className="text-[42px] font-bold leading-none text-white imsg-tabular tracking-[-0.03em]">
                   {slide.messageCount}
                 </div>
-                <div className="text-[13px] text-[#AEAEB2] mt-1">{slide.dateLabel}</div>
+                <div className="text-[13px] text-[#AEAEB2] mt-1">Messages on {slide.dateLabel}</div>
               </div>
             </div>
 
-            <p className="text-[15.5px] leading-[1.5] text-[#D1D1D6]">{slide.summary}</p>
+            <CommentaryNote dark>{slide.summary}</CommentaryNote>
           </div>
 
-          {/* macOS Messages Forensic Thread Column */}
-          <div className="lg:col-span-7 rounded-[22px] bg-[#1C1C1E] p-6 flex flex-col gap-5">
-            <TimestampDivider label={slide.dateLabel} sublabel={slide.episodeTitle} dark />
+          {/* Explicit Real iMessage Thread Frame */}
+          <div className="lg:col-span-7 rounded-[22px] bg-[#1C1C1E] border border-white/10 p-6 flex flex-col gap-5">
+            <TimestampDivider label={`iMessage · ${slide.dateLabel}`} sublabel={slide.episodeTitle} dark />
 
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
               {slide.receipts.slice(0, 3).map((r, idx) => (
                 <motion.div
                   key={r.id}
-                  initial={{ opacity: 0, y: 14, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ ...IMSG_SPRING, delay: idx * 0.12 }}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...IMSG_SPRING, delay: idx * 0.1 }}
                 >
-                  <MessageBubble
-                    receipt={r}
-                    side={idx % 2 === 1 ? 'right' : 'left'}
-                    dark
-                    className="max-w-[88%]"
-                    statusText={idx === slide.receipts.length - 1 ? 'Delivered · Evidence logged' : undefined}
-                  />
+                  <MessageBubble receipt={r} cast={data.cast} dark />
                 </motion.div>
               ))}
-            </div>
-
-            <div className="pt-3 border-t border-white/10 text-[14px] text-[#AEAEB2] leading-[1.45]">
-              {slide.verdict}
             </div>
           </div>
         </div>
       );
 
     /* =====================================================================
-     * 4. AGED LIKE MILK (Dynamic — Daylight Light)
+     * 4. AGED LIKE MILK — BIGGEST SWITCH-UPS (Dynamic — Daylight Light)
      * =================================================================== */
     case 'aged-like-milk':
       return (
-        <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+        <div className="flex flex-col gap-5">
+          <SlideHeading slide={slide} data={data} dark={false} />
 
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-4">
             {slide.pairs.slice(0, 2).map((pair, pIdx) => (
               <motion.div
                 key={pair.id}
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ ...IMSG_SPRING, delay: pIdx * 0.12 }}
-                className="rounded-[20px] bg-[#F5F5F7] p-5"
+                transition={{ ...IMSG_SPRING, delay: pIdx * 0.1 }}
+                className="rounded-[20px] bg-[#F5F5F7] border border-black/6 p-5"
               >
                 <div className="flex items-center justify-between mb-3.5">
-                  <span className="text-[13px] font-bold tracking-tight text-[#111111]">
+                  <span className="text-[13.5px] font-bold tracking-tight text-[#111111]">
                     {pair.label}
                   </span>
                   <span className="rounded-full bg-[#FF3B30] text-white px-2.5 py-0.5 text-[12px] font-semibold imsg-tabular">
@@ -485,52 +479,56 @@ function renderSlideContent(
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
-                  <div className="md:col-span-5">
-                    <MessageBubble receipt={pair.before} side="left" dark={false} compact />
+                <div className="grid grid-cols-1 md:grid-cols-11 gap-4 items-start">
+                  <div className="md:col-span-5 rounded-[16px] bg-white p-3.5 border border-black/6">
+                    <div className="text-[11px] font-semibold text-[#636366] mb-2">First they said</div>
+                    <MessageBubble receipt={pair.before} cast={data.cast} dark={false} compact />
                   </div>
-                  <div className="md:col-span-1 flex justify-center">
-                    <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#007AFF] shadow-sm">
+                  <div className="md:col-span-1 flex justify-center md:pt-10">
+                    <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#007AFF] shadow-sm border border-black/6">
                       <ArrowRight size={16} strokeWidth={2.5} />
                     </div>
                   </div>
-                  <div className="md:col-span-5">
-                    <MessageBubble receipt={pair.after} side="right" dark={false} compact />
+                  <div className="md:col-span-5 rounded-[16px] bg-white p-3.5 border border-black/6">
+                    <div className="text-[11px] font-semibold text-[#FF3B30] mb-2">
+                      {pair.daysApart} {pair.daysApart === 1 ? 'day' : 'days'} later
+                    </div>
+                    <MessageBubble receipt={pair.after} cast={data.cast} dark={false} compact />
                   </div>
                 </div>
 
-                <p className="mt-3 text-[13.5px] font-medium text-[#525257]">{pair.burn}</p>
+                <p className="mt-3 text-[13.5px] font-medium text-[#3A3A3C]">{pair.burn}</p>
               </motion.div>
             ))}
           </div>
 
-          <VerdictBar verdict={slide.verdict} dark={false} status="Archived in chat.db" />
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 5. DELUSION INDEX (Dynamic — Daylight Light)
+     * 5. DELUSION INDEX — PLANS THAT NEVER HAPPENED (Daylight Light)
      * =================================================================== */
     case 'delusion-index':
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+            <SlideHeading slide={slide} data={data} dark={false} />
             <div className="flex items-baseline gap-6 pt-3 border-t border-black/10">
               <div>
-                <div className="text-[52px] font-bold leading-none text-[#111111] imsg-tabular tracking-[-0.03em]">
+                <div className="text-[50px] font-bold leading-none text-[#111111] imsg-tabular tracking-[-0.03em]">
                   {slide.plannedCount}
                 </div>
                 <div className="text-[13px] text-[#636366] mt-1">Plans proposed</div>
               </div>
               <div>
-                <div className="text-[52px] font-bold leading-none text-[#FF3B30] imsg-tabular tracking-[-0.03em]">
+                <div className="text-[50px] font-bold leading-none text-[#FF3B30] imsg-tabular tracking-[-0.03em]">
                   {slide.executedCount}
                 </div>
-                <div className="text-[13px] text-[#636366] mt-1">Actually booked</div>
+                <div className="text-[13px] text-[#636366] mt-1">Actually happened</div>
               </div>
             </div>
-            <VerdictBar verdict={slide.verdict} dark={false} className="items-start" />
+            <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
           </div>
 
           <div className="lg:col-span-7 rounded-[20px] bg-[#F5F5F7] divide-y divide-black/8 overflow-hidden">
@@ -553,8 +551,8 @@ function renderSlideContent(
                   </span>
                 </div>
                 {item.receipt && (
-                  <div className="pl-9">
-                    <MessageBubble receipt={item.receipt} side="left" dark={false} compact />
+                  <div className="pl-2">
+                    <MessageBubble receipt={item.receipt} cast={data.cast} dark={false} compact />
                   </div>
                 )}
               </div>
@@ -564,15 +562,14 @@ function renderSlideContent(
       );
 
     /* =====================================================================
-     * 6. ROOM KILLER VS MONOLOGUE (Dynamic — Midnight Dark)
+     * 6. ROOM KILLER VS MONOLOGUE (Midnight Dark)
      * =================================================================== */
     case 'room-killer-monologue':
       return (
         <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark />
+          <SlideHeading slide={slide} data={data} dark />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left: Daytime Room Killer */}
             <motion.div
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
@@ -582,12 +579,7 @@ function renderSlideContent(
               <div>
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <ContactAvatar
-                      name={slide.roomKiller.name}
-                      accentHue={getNameHue(slide.roomKiller.name)}
-                      size={44}
-                      dark
-                    />
+                    <MemberAvatar data={data} idOrName={slide.roomKiller.name} size={46} dark />
                     <div>
                       <div className="text-[20px] font-bold text-white">
                         {slide.roomKiller.name}
@@ -609,9 +601,9 @@ function renderSlideContent(
                   <div className="mt-6">
                     <MessageBubble
                       receipt={slide.roomKiller.receipt}
-                      side="left"
+                      cast={data.cast}
                       dark
-                      statusText="Read by 5 · Replied by 0"
+                      statusText="6+ hours of daytime silence followed"
                     />
                   </div>
                 )}
@@ -619,31 +611,25 @@ function renderSlideContent(
 
               <div className="pt-4 border-t border-white/10 flex items-center justify-center gap-2 text-[12.5px] font-semibold text-[#FF6961] imsg-tabular">
                 <VolumeX size={14} />
-                <span>6+ HOURS OF DAYTIME SILENCE FOLLOWED</span>
+                <span>CONVERSATION ENDED ON IMPACT</span>
               </div>
             </motion.div>
 
-            {/* Right: Unbroken Solo Monologue */}
             <motion.div
               initial={{ opacity: 0, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ ...IMSG_SPRING, delay: 0.1 }}
+              transition={{ ...IMSG_SPRING, delay: 0.08 }}
               className="rounded-[22px] bg-[#1C1C1E] p-6 flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
                   <div className="flex items-center gap-3">
-                    <ContactAvatar
-                      name={slide.monologue.name}
-                      accentHue={getNameHue(slide.monologue.name)}
-                      size={44}
-                      dark
-                    />
+                    <MemberAvatar data={data} idOrName={slide.monologue.name} size={46} dark />
                     <div>
                       <div className="text-[20px] font-bold text-white">
                         {slide.monologue.name}
                       </div>
-                      <div className="text-[13px] text-[#AEAEB2]">Longest Solo Podcast</div>
+                      <div className="text-[13px] text-[#AEAEB2]">Longest Unanswered Monologue</div>
                     </div>
                   </div>
                   <div className="text-right">
@@ -661,50 +647,52 @@ function renderSlideContent(
                     <MessageBubble
                       key={r.id}
                       receipt={r}
-                      side="right"
+                      cast={data.cast}
                       dark
                       compact
                       showSender={i === 0}
                     />
                   ))}
                   {slide.monologue.consecutiveCount > 2 && (
-                    <div className="self-end text-[12px] font-semibold text-[#0A84FF] imsg-tabular px-2">
+                    <div className="text-[12px] font-semibold text-[#0A84FF] imsg-tabular px-2">
                       + {slide.monologue.consecutiveCount - 2} more unbroken messages with 0 replies
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-white/10 text-[13.5px] text-[#D1D1D6]">
+              <CommentaryNote dark className="text-[13.5px]">
                 {slide.verdict}
-              </div>
+              </CommentaryNote>
             </motion.div>
           </div>
         </div>
       );
 
     /* =====================================================================
-     * 7. TAPBACK POLITICS (Dynamic — Daylight Light)
+     * 7. TAPBACK POLITICS — REACTION LEADERBOARD (Daylight Light)
      * =================================================================== */
     case 'tapback-politics':
       return (
         <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+          <SlideHeading slide={slide} data={data} dark={false} />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Certified Comedian */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={IMSG_SPRING}
               className="rounded-[20px] bg-[#F5F5F7] p-6 flex flex-col justify-between gap-4"
             >
-              <CourtroomTapbackBadge type="laugh" countText="Certified Comedian" />
+              <CourtroomTapbackBadge type="laugh" countText="Funniest Member" />
               <div>
-                <div className="text-[28px] font-bold text-[#111111] tracking-[-0.02em]">
-                  {slide.comedian.name}
+                <div className="flex items-center gap-2.5">
+                  <MemberAvatar data={data} idOrName={slide.comedian.name} size={34} />
+                  <div className="text-[26px] font-bold text-[#111111] tracking-[-0.02em]">
+                    {slide.comedian.name}
+                  </div>
                 </div>
-                <div className="text-[38px] font-bold text-[#007AFF] imsg-tabular leading-tight mt-1">
+                <div className="text-[36px] font-bold text-[#007AFF] imsg-tabular leading-tight mt-1.5">
                   {slide.comedian.laughsPer100.toFixed(1)}
                 </div>
                 <div className="text-[13.5px] text-[#525257] imsg-tabular">
@@ -713,19 +701,21 @@ function renderSlideContent(
               </div>
             </motion.div>
 
-            {/* Screaming Into the Void */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ ...IMSG_SPRING, delay: 0.08 }}
               className="rounded-[20px] bg-[#F5F5F7] p-6 flex flex-col justify-between gap-4"
             >
-              <CourtroomTapbackBadge type="question" countText="Screaming Into the Void" />
+              <CourtroomTapbackBadge type="question" countText="Lowest Reaction Rate" />
               <div>
-                <div className="text-[28px] font-bold text-[#111111] tracking-[-0.02em]">
-                  {slide.voidScreamer.name}
+                <div className="flex items-center gap-2.5">
+                  <MemberAvatar data={data} idOrName={slide.voidScreamer.name} size={34} />
+                  <div className="text-[26px] font-bold text-[#111111] tracking-[-0.02em]">
+                    {slide.voidScreamer.name}
+                  </div>
                 </div>
-                <div className="text-[38px] font-bold text-[#FF3B30] imsg-tabular leading-tight mt-1">
+                <div className="text-[36px] font-bold text-[#FF3B30] imsg-tabular leading-tight mt-1.5">
                   {slide.voidScreamer.reactionRatePct.toFixed(1)}%
                 </div>
                 <div className="text-[13.5px] text-[#525257] imsg-tabular">
@@ -734,14 +724,13 @@ function renderSlideContent(
               </div>
             </motion.div>
 
-            {/* Most Lopsided Pair */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ ...IMSG_SPRING, delay: 0.16 }}
               className="rounded-[20px] bg-[#F5F5F7] p-6 flex flex-col justify-between gap-4"
             >
-              <CourtroomTapbackBadge type="love" countText="Unrequited Tapbacks" />
+              <CourtroomTapbackBadge type="love" countText="Most One-Sided" />
               <div>
                 <div className="text-[22px] font-bold text-[#111111] tracking-[-0.02em]">
                   {slide.lopsidedPair.fromName} → {slide.lopsidedPair.toName}
@@ -784,33 +773,35 @@ function renderSlideContent(
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             {slide.secretHater && (
-              <div className="inline-flex items-center gap-2.5 rounded-full bg-[#F5F5F7] px-4 py-2 text-[13.5px] font-semibold text-[#111111]">
+              <div className="inline-flex items-center gap-2.5 rounded-full bg-[#F5F5F7] px-4 py-2 text-[13.5px] font-semibold text-[#111111] shrink-0">
                 <span className="w-6 h-6 rounded-full bg-[#636366] text-white flex items-center justify-center">
                   <TapbackGlyph type="dislike" size={12} />
                 </span>
                 <span>
-                  Secret Hater: {slide.secretHater.name} ({slide.secretHater.dislikesAndQuestions}{' '}
+                  Biggest Critic: {slide.secretHater.name} ({slide.secretHater.dislikesAndQuestions}{' '}
                   Dislikes &amp; Questions)
                 </span>
               </div>
             )}
-            <VerdictBar verdict={slide.verdict} dark={false} className="md:ml-auto" />
+            <CommentaryNote dark={false} className="flex-1">
+              {slide.verdict}
+            </CommentaryNote>
           </div>
         </div>
       );
 
     /* =====================================================================
-     * 8. SECRET 1-ON-1 (Dynamic — Daylight Light)
+     * 8. SECRET 1-ON-1 CHAT (Daylight Light)
      * =================================================================== */
     case 'secret-one-on-one':
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+            <SlideHeading slide={slide} data={data} dark={false} />
             <div className="flex items-center gap-3">
-              <ContactAvatar name={slide.memberA} accentHue={getNameHue(slide.memberA)} size={48} />
+              <MemberAvatar data={data} idOrName={slide.memberA} size={48} />
               <span className="text-[18px] font-bold text-[#636366]">⇄</span>
-              <ContactAvatar name={slide.memberB} accentHue={getNameHue(slide.memberB)} size={48} />
+              <MemberAvatar data={data} idOrName={slide.memberB} size={48} />
               <div className="ml-2">
                 <div className="text-[18px] font-bold text-[#111111]">
                   {slide.memberA} &amp; {slide.memberB}
@@ -820,32 +811,25 @@ function renderSlideContent(
                 </div>
               </div>
             </div>
-            <VerdictBar verdict={slide.verdict} dark={false} className="items-start" />
+            <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
           </div>
 
-          <div className="lg:col-span-7 rounded-[22px] bg-[#F5F5F7] p-6 flex flex-col gap-4">
-            <TimestampDivider label="Everyone else muted this conversation" dark={false} />
+          <div className="lg:col-span-7 rounded-[22px] bg-[#F5F5F7] border border-black/6 p-6 flex flex-col gap-4">
+            <TimestampDivider label="iMessage · Actual Back-and-Forth" dark={false} />
             {slide.receipts.slice(0, 4).map((r) => (
-              <MessageBubble
-                key={r.id}
-                receipt={r}
-                side={r.senderName === slide.memberB ? 'right' : 'left'}
-                dark={false}
-                compact
-                className="max-w-[85%]"
-              />
+              <MessageBubble key={r.id} receipt={r} cast={data.cast} dark={false} compact />
             ))}
           </div>
         </div>
       );
 
     /* =====================================================================
-     * 9. ZERO CONTEXT HALL OF FAME (Dynamic — Midnight Dark)
+     * 9. ZERO CONTEXT HALL OF FAME (Midnight Dark)
      * =================================================================== */
     case 'zero-context':
       return (
         <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark />
+          <SlideHeading slide={slide} data={data} dark />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {slide.receipts.slice(0, 4).map((r, idx) => (
               <motion.div
@@ -855,7 +839,7 @@ function renderSlideContent(
                 transition={{ ...IMSG_SPRING, delay: idx * 0.08 }}
                 className="rounded-[20px] bg-[#1C1C1E] p-5 flex flex-col justify-between gap-3"
               >
-                <MessageBubble receipt={r} side={idx % 2 === 1 ? 'right' : 'left'} dark compact />
+                <MessageBubble receipt={r} cast={data.cast} dark compact />
                 <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-3 text-[12.5px]">
                   <span className="font-semibold text-[#0A84FF]">{r.exhibitLabel}</span>
                   <span className="text-[#AEAEB2] text-right">{r.forensicNote}</span>
@@ -863,54 +847,55 @@ function renderSlideContent(
               </motion.div>
             ))}
           </div>
-          <VerdictBar verdict={slide.verdict} dark />
+          <CommentaryNote dark>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 10. TOP PHOTOS (Dynamic — Daylight Light)
+     * 10. TOP PHOTOS — MOST-REACTED PHOTOS (Daylight Light, UNCROPPED)
      * =================================================================== */
     case 'top-photos':
       return (
-        <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+        <div className="flex flex-col gap-5">
+          <SlideHeading slide={slide} data={data} dark={false} />
 
           <div
-            className={`grid grid-cols-1 ${
+            className={`grid grid-cols-1 items-start ${
               slide.photos.length === 1
                 ? 'max-w-lg mx-auto'
                 : slide.photos.length === 2
-                  ? 'md:grid-cols-2 gap-8'
+                  ? 'md:grid-cols-2 gap-7'
                   : 'md:grid-cols-3 gap-6'
             }`}
           >
             {slide.photos.slice(0, 3).map((photo, idx) => (
               <motion.div
                 key={photo.id}
-                initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                initial={{ opacity: 0, y: 12, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ ...IMSG_SPRING, delay: idx * 0.1 }}
+                transition={{ ...IMSG_SPRING, delay: idx * 0.08 }}
               >
                 <PhotoMediaBubble
                   photo={photo}
+                  cast={data.cast}
                   dark={false}
-                  imageHeightClass={slide.photos.length >= 3 ? 'h-48' : 'h-60'}
+                  maxImageHeight={slide.photos.length >= 3 ? 270 : 330}
                 />
               </motion.div>
             ))}
           </div>
 
-          <VerdictBar verdict={slide.verdict} dark={false} status="Saved from Attachments" />
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 11. CHAT ERAS (Dynamic — Daylight Light)
+     * 11. CHAT ERAS (Daylight Light)
      * =================================================================== */
     case 'chat-eras':
       return (
-        <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+        <div className="flex flex-col gap-5">
+          <SlideHeading slide={slide} data={data} dark={false} />
 
           <div className="rounded-[22px] bg-[#F5F5F7] divide-y divide-black/8 overflow-hidden">
             {slide.eras.slice(0, 4).map((era, idx) => (
@@ -918,7 +903,7 @@ function renderSlideContent(
                 key={era.range}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ ...IMSG_SPRING, delay: idx * 0.07 }}
+                transition={{ ...IMSG_SPRING, delay: idx * 0.06 }}
                 className="px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center"
               >
                 <div className="md:col-span-2">
@@ -934,30 +919,25 @@ function renderSlideContent(
                   <div className="text-[14px] text-[#525257] mt-0.5">{era.summary}</div>
                 </div>
                 <div className="md:col-span-4 flex md:justify-end">
-                  <SimpleBubble
-                    side={idx % 2 === 0 ? 'left' : 'right'}
-                    tone={idx % 2 === 0 ? 'gray' : 'blue'}
-                    dark={false}
-                    className="py-2 px-3.5 text-[13.5px] font-medium"
-                  >
+                  <span className="rounded-[12px] bg-white border border-black/8 px-3.5 py-2 text-[13.5px] font-semibold text-[#111111]">
                     {era.catchphrase}
-                  </SimpleBubble>
+                  </span>
                 </div>
               </motion.div>
             ))}
           </div>
 
-          <VerdictBar verdict={slide.verdict} dark={false} />
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 12. RUNNING GAGS (Dynamic — Daylight Light)
+     * 12. RUNNING GAGS (Daylight Light)
      * =================================================================== */
     case 'running-gags':
       return (
-        <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+        <div className="flex flex-col gap-5">
+          <SlideHeading slide={slide} data={data} dark={false} />
 
           <div className="rounded-[22px] bg-[#F5F5F7] p-5 flex flex-col gap-4">
             <div className="flex items-center gap-2 rounded-[12px] bg-white px-3.5 py-2 text-[14px] text-[#636366]">
@@ -977,7 +957,7 @@ function renderSlideContent(
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="text-[13px] font-semibold text-[#525257]">
-                      Top offender: {gag.topOffender} ({gag.sharePct}%)
+                      Top user: {gag.topOffender} ({gag.sharePct}%)
                     </span>
                     <span className="rounded-full bg-[#007AFF] text-white px-3 py-1 text-[13px] font-bold imsg-tabular">
                       {gag.count}×
@@ -988,18 +968,18 @@ function renderSlideContent(
             </div>
           </div>
 
-          <VerdictBar verdict={slide.verdict} dark={false} />
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 13. 3 AM DEMON (Dynamic — Midnight Dark)
+     * 13. 3 AM DEMON (Midnight Dark)
      * =================================================================== */
     case 'three-am-demon':
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <SlideHeading headline={slide.headline} subhead={slide.subhead} dark />
+            <SlideHeading slide={slide} data={data} dark />
             <div className="flex items-center gap-4 pt-2">
               <div className="w-12 h-12 rounded-full bg-[#5E5CE6]/20 text-[#BF5AF2] flex items-center justify-center shrink-0">
                 <Moon size={22} />
@@ -1014,44 +994,38 @@ function renderSlideContent(
                 </div>
               </div>
             </div>
-            <VerdictBar verdict={slide.verdict} dark className="items-start" />
+            <CommentaryNote dark>{slide.verdict}</CommentaryNote>
           </div>
 
-          <div className="lg:col-span-7 rounded-[22px] bg-[#1C1C1E] p-6 flex flex-col gap-5">
-            <TimestampDivider label={`Do Not Disturb Active · ${slide.peakLateHour}`} dark />
-            {slide.receipts.slice(0, 3).map((r, i) => (
-              <MessageBubble
-                key={r.id}
-                receipt={r}
-                side={i % 2 === 1 ? 'right' : 'left'}
-                dark
-                statusText="Delivered Quietly"
-              />
+          <div className="lg:col-span-7 rounded-[22px] bg-[#1C1C1E] border border-white/10 p-6 flex flex-col gap-5">
+            <TimestampDivider label={`iMessage · Late Night (${slide.peakLateHour})`} dark />
+            {slide.receipts.slice(0, 3).map((r) => (
+              <MessageBubble key={r.id} receipt={r} cast={data.cast} dark />
             ))}
           </div>
         </div>
       );
 
     /* =====================================================================
-     * 14. LINK SPAMMER (Dynamic — Daylight Light)
+     * 14. LINK SPAMMER (Daylight Light)
      * =================================================================== */
     case 'link-spammer':
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6 flex flex-col gap-5">
-            <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+            <SlideHeading slide={slide} data={data} dark={false} />
 
             <div className="flex items-baseline gap-6 pt-2">
               <div>
-                <div className="text-[clamp(3.2rem,5.4vw,4.8rem)] font-bold leading-none text-[#FF3B30] imsg-tabular tracking-[-0.035em]">
+                <div className="text-[clamp(3rem,5vw,4.4rem)] font-bold leading-none text-[#FF3B30] imsg-tabular tracking-[-0.035em]">
                   {slide.ignoreRatePct.toFixed(1)}%
                 </div>
                 <div className="text-[13.5px] font-semibold text-[#525257] mt-1">
-                  Ignored on arrival
+                  Got zero replies or reactions
                 </div>
               </div>
               <div>
-                <div className="text-[clamp(2.2rem,3.6vw,3.2rem)] font-bold leading-none text-[#111111] imsg-tabular tracking-[-0.03em]">
+                <div className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-none text-[#111111] imsg-tabular tracking-[-0.03em]">
                   {slide.ignoredCount} / {slide.totalSent}
                 </div>
                 <div className="text-[13.5px] text-[#636366] mt-1">
@@ -1061,58 +1035,58 @@ function renderSlideContent(
             </div>
 
             {slide.receipt && (
-              <div className="mt-1">
-                <MessageBubble receipt={slide.receipt} side="left" dark={false} />
+              <div className="rounded-[18px] bg-[#F5F5F7] border border-black/6 p-4">
+                <MessageBubble receipt={slide.receipt} cast={data.cast} dark={false} compact />
               </div>
             )}
           </div>
 
           <div className="lg:col-span-6 flex flex-col gap-4">
             <div className="rounded-[22px] bg-[#F5F5F7] p-5 flex flex-col gap-3.5">
-              <TimestampDivider label={`Sent by ${slide.culpritName}`} dark={false} />
+              <TimestampDivider label={`Top Domains Shared by ${slide.culpritName}`} dark={false} />
               {slide.domainBreakdown.slice(0, 3).map((d) => (
                 <LinkPreviewBubble
                   key={d.domain}
                   domain={d.domain}
-                  title={`Shared ${slide.platformLabel} link`}
+                  title={`Shared ${slide.platformLabel}`}
                   countLabel={`${d.count} links`}
-                  status="Delivered · Zero replies within 15m"
+                  status="Zero replies within 15 min"
                   dark={false}
                 />
               ))}
             </div>
-            <VerdictBar verdict={slide.verdict} dark={false} status="Left on Delivered" />
+            <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
           </div>
         </div>
       );
 
     /* =====================================================================
-     * 15. DIRTY DELETER (Dynamic — Midnight Dark)
+     * 15. DIRTY DELETER (Midnight Dark)
      * =================================================================== */
     case 'dirty-deleter': {
       const maxRetracted = Math.max(1, ...slide.leaderboard.map((l) => l.retracted));
+      const cowardIsMe = slide.cowardName.trim().toLowerCase() === 'you';
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left: Stacked Unsent Dashed Ghost Bubbles */}
           <div className="lg:col-span-6 flex flex-col gap-5">
-            <SlideHeading headline={slide.headline} subhead={slide.subhead} dark />
+            <SlideHeading slide={slide} data={data} dark />
 
-            <div className="rounded-[22px] bg-[#1C1C1E] p-5 flex flex-col gap-3">
-              <TimestampDivider label="Today · 2:41 AM" dark className="mb-1" />
+            <div className="rounded-[22px] bg-[#1C1C1E] border border-white/10 p-5 flex flex-col gap-3">
+              <TimestampDivider label="Messages · Unsent History" dark className="mb-1" />
               {[0, 1, 2, 3].map((n) => (
                 <motion.div
                   key={n}
-                  initial={{ opacity: 0, x: n % 2 === 0 ? -12 : 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ ...IMSG_SPRING, delay: n * 0.08 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...IMSG_SPRING, delay: n * 0.07 }}
                 >
                   <UnsentBubble
                     senderName={slide.cowardName}
-                    align={n % 2 === 1 ? 'right' : 'left'}
+                    align={cowardIsMe ? 'right' : 'left'}
                     dark
                     timestamp={
                       n === 3
-                        ? `${slide.retractedCount} messages retracted by ${slide.cowardName} in 2026`
+                        ? `${slide.retractedCount} messages unsent by ${slide.cowardName} in ${data.year}`
                         : undefined
                     }
                   />
@@ -1121,13 +1095,12 @@ function renderSlideContent(
             </div>
           </div>
 
-          {/* Right: Cowardice Leaderboard */}
           <div className="lg:col-span-6 flex flex-col gap-5">
             <div className="rounded-[22px] bg-[#1C1C1E] p-6">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-[15px] font-bold text-white">Cowardice Leaderboard</span>
+                <span className="text-[15px] font-bold text-white">Unsent &amp; Edited Leaderboard</span>
                 <span className="text-[12.5px] font-semibold text-[#AEAEB2] imsg-tabular">
-                  {slide.totalRetracted} unsent · {slide.editedCount} top edits
+                  {slide.totalRetracted} unsent total
                 </span>
               </div>
 
@@ -1162,24 +1135,27 @@ function renderSlideContent(
               </div>
             </div>
 
-            <VerdictBar verdict={slide.verdict} dark status="Logged by date_retracted" />
+            <CommentaryNote dark>{slide.verdict}</CommentaryNote>
           </div>
         </div>
       );
     }
 
     /* =====================================================================
-     * 16. ONE-WORD MERCHANT VS ESSAY WRITER (Dynamic — Daylight Light)
+     * 16. ONE-WORD MERCHANT VS ESSAY WRITER (Daylight Light)
      * =================================================================== */
     case 'one-word-merchant':
       return (
         <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+          <SlideHeading slide={slide} data={data} dark={false} />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="rounded-[22px] bg-[#F5F5F7] p-6 flex flex-col gap-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-[22px] font-bold text-[#111111]">{slide.merchantName}</span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <MemberAvatar data={data} idOrName={slide.merchantName} size={42} />
+                  <span className="text-[22px] font-bold text-[#111111]">{slide.merchantName}</span>
+                </div>
                 <span className="text-[28px] font-bold text-[#007AFF] imsg-tabular">
                   {slide.oneWordPct.toFixed(1)}%
                 </span>
@@ -1187,61 +1163,57 @@ function renderSlideContent(
               <div className="text-[13px] text-[#636366] -mt-2">
                 Messages with 2 words or fewer
               </div>
-              <div className="flex flex-wrap gap-2.5 mt-2">
+              <div className="flex flex-wrap gap-2 mt-1">
                 {slide.topWords.slice(0, 5).map((w) => (
-                  <SimpleBubble
+                  <span
                     key={w.word}
-                    side="left"
-                    tone="gray"
-                    dark={false}
-                    className="py-2 px-3.5 text-[15px] font-semibold"
+                    className="rounded-full bg-white border border-black/8 py-1.5 px-3.5 text-[14.5px] font-semibold text-[#111111]"
                   >
-                    {w.word}{' '}
+                    “{w.word}”{' '}
                     <span className="text-[12px] text-[#636366] imsg-tabular ml-1">
                       ×{w.count}
                     </span>
-                  </SimpleBubble>
+                  </span>
                 ))}
               </div>
             </div>
 
             <div className="rounded-[22px] bg-[#F5F5F7] p-6 flex flex-col justify-between gap-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-[22px] font-bold text-[#111111]">
-                  {slide.essayWriterName}
-                </span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <MemberAvatar data={data} idOrName={slide.essayWriterName} size={42} />
+                  <span className="text-[22px] font-bold text-[#111111]">
+                    {slide.essayWriterName}
+                  </span>
+                </div>
                 <span className="text-[28px] font-bold text-[#111111] imsg-tabular">
                   {slide.avgWordsPerMsg.toFixed(1)}
                 </span>
               </div>
               <div className="text-[13px] text-[#636366] -mt-2">Average words per message</div>
-              <SimpleBubble side="right" tone="blue" dark={false} className="text-[15px]">
+              <CommentaryNote dark={false} className="bg-white">
                 {slide.verdict}
-              </SimpleBubble>
+              </CommentaryNote>
             </div>
           </div>
         </div>
       );
 
     /* =====================================================================
-     * 17. YAP VS GHOST (Dynamic — Daylight Light)
+     * 17. YAP VS GHOST (Daylight Light)
      * =================================================================== */
     case 'yap-vs-ghost':
       return (
         <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+          <SlideHeading slide={slide} data={data} dark={false} />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="rounded-[22px] bg-[#F5F5F7] p-6 flex flex-col justify-between gap-4">
               <div className="flex items-center gap-3">
-                <ContactAvatar
-                  name={slide.yapKing.name}
-                  accentHue={getNameHue(slide.yapKing.name)}
-                  size={48}
-                />
+                <MemberAvatar data={data} idOrName={slide.yapKing.name} size={48} />
                 <div>
                   <div className="text-[22px] font-bold text-[#111111]">{slide.yapKing.name}</div>
-                  <div className="text-[13px] text-[#636366]">Top Volume Contributor</div>
+                  <div className="text-[13px] text-[#636366]">Most Messages Sent</div>
                 </div>
               </div>
               <div className="text-[48px] font-bold text-[#007AFF] imsg-tabular tracking-[-0.03em]">
@@ -1255,11 +1227,7 @@ function renderSlideContent(
             <div className="rounded-[22px] bg-[#F5F5F7] p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <ContactAvatar
-                    name={slide.ghost.name}
-                    accentHue={getNameHue(slide.ghost.name)}
-                    size={48}
-                  />
+                  <MemberAvatar data={data} idOrName={slide.ghost.name} size={48} />
                   <div>
                     <div className="text-[22px] font-bold text-[#111111]">{slide.ghost.name}</div>
                     <div className="text-[13px] text-[#636366]">Longest Silent Stretch</div>
@@ -1271,60 +1239,59 @@ function renderSlideContent(
               </div>
 
               <TimestampDivider
-                label={`${slide.ghost.silentDays} days of uninterrupted silence`}
+                label={`${slide.ghost.silentDays} days of silence before this comeback`}
                 dark={false}
               />
 
               {slide.ghost.comebackReceipt && (
-                <MessageBubble receipt={slide.ghost.comebackReceipt} side="left" dark={false} compact />
+                <MessageBubble receipt={slide.ghost.comebackReceipt} cast={data.cast} dark={false} compact />
               )}
             </div>
           </div>
 
-          <VerdictBar verdict={slide.verdict} dark={false} />
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 18. LEFT ON CRICKETS (Dynamic — Midnight Dark)
+     * 18. LEFT ON CRICKETS (Midnight Dark)
      * =================================================================== */
     case 'left-on-crickets':
       return (
         <div className="flex flex-col gap-6">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark />
+          <SlideHeading slide={slide} data={data} dark />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {slide.receipts.slice(0, 4).map((r) => (
               <div
                 key={r.id}
-                className="rounded-[20px] bg-[#1C1C1E] p-5 flex flex-col justify-between gap-3"
+                className="rounded-[20px] bg-[#1C1C1E] border border-white/10 p-5 flex flex-col justify-between gap-3"
               >
                 <MessageBubble
                   receipt={r}
-                  side="right"
+                  cast={data.cast}
                   dark
                   compact
-                  statusText={`Read · Ignored for ${r.silenceDuration}`}
+                  statusText={`Ignored for ${r.silenceDuration}`}
                 />
-                <div className="flex items-center gap-1.5 text-[12.5px] text-[#AEAEB2]">
+                <div className="flex items-center gap-1.5 text-[12.5px] text-[#AEAEB2] pt-2 border-t border-white/8">
                   <Clock size={13} />
                   <span>{r.note}</span>
                 </div>
               </div>
             ))}
           </div>
-          <VerdictBar verdict={slide.verdict} dark />
+          <CommentaryNote dark>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 19. UNIFIED CAST MUGSHOT GRID (Anchor 3 — Daylight Light iOS Group Info)
+     * 19. UNIFIED CAST MUGSHOT GRID (Daylight Light iOS Group Info)
      * =================================================================== */
     case 'cast-grid':
       return (
         <div className="flex flex-col gap-5">
-          <SlideHeading headline={slide.headline} subhead={slide.subhead} dark={false} />
+          <SlideHeading slide={slide} data={data} dark={false} />
 
-          {/* Authentic iOS Group Info Contact Sheet */}
           <div className="rounded-[22px] bg-[#F5F5F7] divide-y divide-black/8 overflow-hidden">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0">
               {slide.members.map((member, idx) => (
@@ -1382,23 +1349,19 @@ function renderSlideContent(
             </div>
           </div>
 
-          <VerdictBar verdict={slide.verdict} dark={false} status="Tap any contact for 9:16 Roast Card" />
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
         </div>
       );
 
     /* =====================================================================
-     * 20. FINAL DIAGNOSIS & SEASON POSTER (Anchor 4 — Midnight Dark)
+     * 20. FINAL DIAGNOSIS & SEASON POSTER (Midnight Dark)
      * =================================================================== */
     case 'diagnosis':
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 flex flex-col gap-5">
-            <h1 className="text-[clamp(2.4rem,5vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.035em] text-white text-balance">
-              {slide.headline}
-            </h1>
-            <p className="text-[19px] font-semibold text-[#0A84FF]">{slide.diagnosisTitle}</p>
+            <SlideHeading slide={slide} data={data} dark />
 
-            {/* Leak Survival Meter */}
             <div className="rounded-[20px] bg-[#1C1C1E] p-5 flex flex-col gap-3">
               <div className="flex items-baseline justify-between">
                 <span className="text-[14px] font-semibold text-[#AEAEB2]">
@@ -1422,11 +1385,10 @@ function renderSlideContent(
               </div>
               <div className="flex items-center justify-between text-[13px] text-[#AEAEB2]">
                 <span>Season Rating: {slide.seasonRating}</span>
-                <span>2027 Forecast logged</span>
+                <span>{data.year + 1} Forecast</span>
               </div>
             </div>
 
-            {/* Poster Telemetry Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {slide.posterStats.slice(0, 4).map((st) => (
                 <div key={st.label} className="rounded-[16px] bg-[#1C1C1E] px-4 py-3.5">
@@ -1444,7 +1406,10 @@ function renderSlideContent(
                   <span className="text-[12px] font-semibold text-[#30D158]">SEASON MVP</span>
                   <Check size={14} className="text-[#30D158]" />
                 </div>
-                <div className="text-[22px] font-bold text-white mt-1">{slide.mvp.name}</div>
+                <div className="flex items-center gap-2.5 mt-1.5">
+                  <MemberAvatar data={data} idOrName={slide.mvp.name} size={30} dark />
+                  <div className="text-[22px] font-bold text-white">{slide.mvp.name}</div>
+                </div>
                 <p className="text-[13.5px] text-[#D1D1D6] mt-1 leading-[1.4]">{slide.mvp.reason}</p>
               </div>
 
@@ -1453,8 +1418,11 @@ function renderSlideContent(
                   <span className="text-[12px] font-semibold text-[#FF453A]">BIGGEST MENACE</span>
                   <Sparkles size={14} className="text-[#FF453A]" />
                 </div>
-                <div className="text-[22px] font-bold text-white mt-1">
-                  {slide.biggestMenace.name}
+                <div className="flex items-center gap-2.5 mt-1.5">
+                  <MemberAvatar data={data} idOrName={slide.biggestMenace.name} size={30} dark />
+                  <div className="text-[22px] font-bold text-white">
+                    {slide.biggestMenace.name}
+                  </div>
                 </div>
                 <p className="text-[13.5px] text-[#D1D1D6] mt-1 leading-[1.4]">
                   {slide.biggestMenace.reason}
@@ -1462,7 +1430,9 @@ function renderSlideContent(
               </div>
 
               <div className="pt-4">
-                <div className="text-[12px] font-semibold text-[#0A84FF]">2027 PREDICTION</div>
+                <div className="text-[12px] font-semibold text-[#0A84FF]">
+                  {data.year + 1} PREDICTION
+                </div>
                 <p className="text-[14px] text-white mt-1 leading-[1.45]">{slide.prediction2027}</p>
               </div>
             </div>
@@ -1476,7 +1446,7 @@ function renderSlideContent(
               }}
               className="w-full rounded-[16px] bg-[#0A84FF] hover:bg-[#1E8FFF] active:scale-[0.99] text-white font-semibold text-[16px] py-3.5 px-5 flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
-              <span>Open 9:16 Export Gallery &amp; Forensics</span>
+              <span>Open 9:16 Export Gallery &amp; Stats</span>
               <ArrowRight size={18} />
             </button>
           </div>
