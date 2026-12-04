@@ -8,3 +8,8 @@ dist/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/questions/
+.hyperframes/
+video/.hyperframes/
+video/out/snapshots/
+video/out/check-report.json
+public/demo/launch-video.mp4

@@ -72,17 +72,115 @@ function unwrapKeychainSecret(raw: string): string {
   return trimmed;
 }
 
-export function resolveGeminiApiKey(forceRefresh = false): GeminiKeyResolution {
-  if (cachedKeyResolution && !forceRefresh) return cachedKeyResolution;
+function parseEnvFileKey(filePath: string): { key: string; envName: string } | null {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const content = fs.readFileSync(filePath, 'utf8');
+    const found: Record<string, string> = {};
 
-  // 1. Environment variable
-  const envKey = process.env.GEMINI_API_KEY?.trim();
-  if (envKey) {
-    cachedKeyResolution = { key: envKey, source: 'env:GEMINI_API_KEY' };
+    for (const rawLine of content.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const cleaned = line.startsWith('export ') ? line.slice('export '.length).trim() : line;
+      const eqIdx = cleaned.indexOf('=');
+      if (eqIdx <= 0) continue;
+
+      const name = cleaned.slice(0, eqIdx).trim();
+      if (name !== 'GEMINI_API_KEY' && name !== 'GOOGLE_API_KEY') continue;
+
+      let value = cleaned.slice(eqIdx + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
+        (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
+      ) {
+        value = value.slice(1, -1).trim();
+      } else {
+        const commentIdx = value.indexOf(' #');
+        if (commentIdx >= 0) {
+          value = value.slice(0, commentIdx).trim();
+        }
+      }
+
+      if (value) {
+        found[name] = value;
+      }
+    }
+
+    if (found.GEMINI_API_KEY) {
+      return { key: found.GEMINI_API_KEY, envName: 'GEMINI_API_KEY' };
+    }
+    if (found.GOOGLE_API_KEY) {
+      return { key: found.GOOGLE_API_KEY, envName: 'GOOGLE_API_KEY' };
+    }
+  } catch {
+    // Ignore unreadable .env files
+  }
+  return null;
+}
+
+export function saveLocalApiKey(rawKey: string): GeminiKeyResolution {
+  const cleaned = rawKey.trim();
+  if (!cleaned) {
+    throw new Error('API key cannot be empty.');
+  }
+  if (/[\r\n]/.test(cleaned)) {
+    throw new Error('API key must be a single line.');
+  }
+
+  const envLocalPath = path.resolve(process.cwd(), '.env.local');
+  const escapedLine = `GEMINI_API_KEY=${cleaned}`;
+
+  let nextContent = `# Local Gemini API key (gitignored)\n${escapedLine}\n`;
+  if (fs.existsSync(envLocalPath)) {
+    const existing = fs.readFileSync(envLocalPath, 'utf8');
+    const lines = existing.split(/\r?\n/);
+    let replaced = false;
+    const updated = lines.map((line) => {
+      if (/^\s*(?:export\s+)?GEMINI_API_KEY\s*=/.test(line)) {
+        replaced = true;
+        return escapedLine;
+      }
+      return line;
+    });
+    if (!replaced) {
+      while (updated.length > 0 && updated[updated.length - 1] === '') {
+        updated.pop();
+      }
+      updated.push(escapedLine);
+    }
+    nextContent = `${updated.join('\n')}\n`;
+  }
+
+  fs.writeFileSync(envLocalPath, nextContent, { encoding: 'utf8', mode: 0o600 });
+  cachedKeyResolution = null;
+  return resolveGeminiApiKey(true);
+}
+
+export function resolveGeminiApiKey(forceRefresh = false): GeminiKeyResolution {
+  if (cachedKeyResolution?.key && !forceRefresh) return cachedKeyResolution;
+
+  // 1. Environment variable (GEMINI_API_KEY / GOOGLE_API_KEY)
+  const envGeminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (envGeminiKey) {
+    cachedKeyResolution = { key: envGeminiKey, source: 'env:GEMINI_API_KEY' };
+    return cachedKeyResolution;
+  }
+  const envGoogleKey = process.env.GOOGLE_API_KEY?.trim();
+  if (envGoogleKey) {
+    cachedKeyResolution = { key: envGoogleKey, source: 'env:GOOGLE_API_KEY' };
     return cachedKeyResolution;
   }
 
-  // 2. macOS Keychain (`gemini-api` / `api-key` or `GEMINI_API_KEY`)
+  // 2. Project root .env.local or .env (gitignored local key)
+  for (const envFile of ['.env.local', '.env'] as const) {
+    const parsed = parseEnvFileKey(path.resolve(process.cwd(), envFile));
+    if (parsed?.key) {
+      cachedKeyResolution = { key: parsed.key, source: envFile };
+      return cachedKeyResolution;
+    }
+  }
+
+  // 3. macOS Keychain (`gemini-api` CLI)
   const keychainLookups: Array<{ args: string[]; label: string }> = [
     { args: ['find-generic-password', '-s', 'gemini-api', '-a', 'api-key', '-w'], label: 'keychain:gemini-api' },
     { args: ['find-generic-password', '-s', 'gemini-api', '-w'], label: 'keychain:gemini-api' },
@@ -105,7 +203,7 @@ export function resolveGeminiApiKey(forceRefresh = false): GeminiKeyResolution {
     }
   }
 
-  // 3. ~/.config/gemini-api/config.yaml
+  // 4. ~/.config/gemini-api/config.yaml (`gemini-api` CLI)
   const cfgPath = path.join(os.homedir(), '.config', 'gemini-api', 'config.yaml');
   try {
     if (fs.existsSync(cfgPath)) {
@@ -124,8 +222,8 @@ export function resolveGeminiApiKey(forceRefresh = false): GeminiKeyResolution {
   return cachedKeyResolution;
 }
 
-export function getGeminiKeyStatus(): { hasKey: boolean; source: string } {
-  const res = resolveGeminiApiKey();
+export function getGeminiKeyStatus(forceRefresh = false): { hasKey: boolean; source: string } {
+  const res = resolveGeminiApiKey(forceRefresh);
   return { hasKey: Boolean(res.key), source: res.source };
 }
 
@@ -133,7 +231,7 @@ function createGenAIClient(): GoogleGenAI {
   const { key } = resolveGeminiApiKey();
   if (!key) {
     throw new Error(
-      'No Gemini API key found. Set GEMINI_API_KEY in your environment, store it in macOS Keychain under "gemini-api", or configure ~/.config/gemini-api/config.yaml.',
+      'No Gemini API key found. Paste your key in the app UI (saves to .env.local), export GEMINI_API_KEY, or configure the gemini-api CLI.',
     );
   }
   return new GoogleGenAI({ apiKey: key });

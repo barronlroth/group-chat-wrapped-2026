@@ -9,6 +9,7 @@
     "dev:web": "vite",
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts --prod",
+    "wrapped": "npm run build && npm start",
     "eval": "tsx scripts/eval-pipelines.ts"
   },
   "dependencies": {

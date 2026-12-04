@@ -22,6 +22,7 @@ import {
   generateWrappedWithGemini,
   getGeminiKeyStatus,
   readCachedWrapped,
+  saveLocalApiKey,
   writeCachedWrapped,
 } from './gemini.js';
 
@@ -51,6 +52,37 @@ app.get('/api/health', (_req, res) => {
   };
 
   res.json(status);
+});
+
+app.post('/api/settings/api-key', (req, res) => {
+  const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+  if (!apiKey) {
+    res.status(400).json({ error: 'Please paste a valid Gemini API key.' });
+    return;
+  }
+
+  try {
+    saveLocalApiKey(apiKey);
+    const fda = checkFullDiskAccess();
+    const hasContactsAccess = checkContactsAccess();
+    const gemini = getGeminiKeyStatus(true);
+
+    const status: HealthStatus = {
+      ok: true,
+      hasFullDiskAccess: fda.ok,
+      hasContactsAccess,
+      hasGeminiKey: gemini.hasKey,
+      geminiKeySource: gemini.source,
+      chatDbPath: fda.chatDbPath,
+      error: fda.error,
+    };
+
+    res.json(status);
+  } catch (err) {
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'Failed to save Gemini API key.',
+    });
+  }
 });
 
 app.get('/api/chats', (_req, res) => {

@@ -1,0 +1,534 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+    }
+
+    .as-bg {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+    }
+
+    .as-glow {
+      position: absolute;
+      right: 120px;
+      top: 120px;
+      width: 960px;
+      height: 860px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(10, 132, 255, 0.22) 0%, rgba(10, 132, 255, 0) 70%);
+      pointer-events: none;
+    }
+
+    .as-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 108px 192px;
+      gap: 32px;
+    }
+
+    .as-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .as-h1 {
+      font-size: 62px;
+      font-weight: 900;
+      letter-spacing: -0.038em;
+      color: #ffffff;
+      line-height: 1.05;
+    }
+
+    .as-eyebrow {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #64d2ff;
+      white-space: nowrap;
+    }
+
+    .as-split {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 54px;
+      flex: 1;
+      max-height: 700px;
+    }
+
+    /* Left: Sleek Ask Chat Slide-Over Panel */
+    .as-panel {
+      width: 750px;
+      flex-shrink: 0;
+      background: #1c1c1e;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 34px;
+      padding: 32px 34px 36px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+    }
+
+    .as-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .as-panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .as-spark-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #0a84ff;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .as-panel-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+
+    .as-model-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(10, 132, 255, 0.18);
+      color: #64d2ff;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .as-q-row {
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+    }
+
+    .as-q-bubble {
+      position: relative;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 29px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      padding: 20px 28px;
+      border-radius: 26px;
+      max-width: 620px;
+    }
+
+    .as-q-tail {
+      position: absolute;
+      right: -6px;
+      bottom: 0;
+      width: 22px;
+      height: 22px;
+    }
+
+    .as-reply-slot {
+      position: relative;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .as-typing {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: #2c2c2e;
+      padding: 22px 30px;
+      border-radius: 26px;
+    }
+
+    .as-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #aeaeb2;
+    }
+
+    .as-answer-card {
+      width: 100%;
+      background: #2c2c2e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 28px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .as-answer-kicker {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ff453a;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .as-answer-big {
+      font-size: 64px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+    }
+
+    .as-answer-body {
+      font-size: 27px;
+      font-weight: 500;
+      line-height: 1.36;
+      color: #d1d1d6;
+      letter-spacing: -0.01em;
+    }
+
+    /* Right: Two 9:16 Shareout Cards + Floating Cmd+V Pill */
+    .as-right {
+      position: relative;
+      width: 730px;
+      height: 670px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .as-card-frame {
+      position: absolute;
+      width: 318px;
+      height: 564px;
+      border-radius: 36px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .as-card-dark {
+      left: 58px;
+      top: 32px;
+      background: #141416;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78);
+      z-index: 2;
+    }
+
+    .as-card-light {
+      right: 48px;
+      top: 18px;
+      background: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 32px 76px rgba(0, 0, 0, 0.65);
+      z-index: 4;
+    }
+
+    .as-ios-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding-bottom: 10px;
+    }
+
+    .as-sc-tag {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .as-sc-title-dark {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    .as-sc-title-light {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #111111;
+    }
+
+    .as-sc-mini-bubble-d {
+      background: #2c2c2e;
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 21px;
+      font-weight: 500;
+      line-height: 1.28;
+    }
+
+    .as-sc-mini-bubble-b {
+      background: #0a84ff;
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 1.28;
+      align-self: flex-end;
+    }
+
+    .as-sc-mini-bubble-l {
+      background: #e9e9eb;
+      color: #111111;
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 21px;
+      font-weight: 500;
+      line-height: 1.28;
+    }
+
+    .as-sc-stamp-red {
+      align-self: center;
+      background: #ff3b30;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+
+    .as-sc-foot {
+      font-size: 18px;
+      font-weight: 700;
+      opacity: 0.65;
+      text-align: center;
+      padding-top: 8px;
+    }
+
+    .as-cmdv-pill {
+      position: absolute;
+      bottom: 6px;
+      left: 112px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 34px;
+      border-radius: 999px;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      box-shadow: 0 20px 48px rgba(10, 132, 255, 0.5);
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      white-space: nowrap;
+    }
+
+    .as-kbd {
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.22);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 24px;
+      font-weight: 700;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-ask-share" data-width="1920" data-height="1080">
+    <div id="as-bg" class="as-bg"></div>
+    <div id="as-glow" class="as-glow" data-layout-ignore></div>
+
+    <div id="as-stage" class="as-stage">
+      <div class="as-top">
+        <h1 id="as-h1" class="as-h1">Ask Chat &amp; 9:16 Share Cards</h1>
+        <div id="as-eyebrow" class="as-eyebrow">STATEFUL Q&amp;A · INSTANT SHAREOUTS</div>
+      </div>
+
+      <div class="as-split">
+        <!-- Left: Ask Chat Panel -->
+        <div id="as-panel" class="as-panel">
+          <div class="as-panel-head">
+            <div class="as-panel-title-wrap">
+              <div class="as-spark-badge">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#FFFFFF" />
+                </svg>
+              </div>
+              <div class="as-panel-title">Ask Chat</div>
+            </div>
+            <div class="as-model-pill">Gemini 4 Neon</div>
+          </div>
+
+          <div id="as-q" class="as-q-row">
+            <div class="as-q-bubble">
+              How many times did we actually play tennis in 2026?
+              <svg class="as-q-tail" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path d="M0 18H11.5C14.2 18 16.5 17.2 17.7 16.1C15.2 14.9 13.5 12.1 13.5 8.5V0H0V18Z" fill="#0A84FF" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="as-reply-slot" data-layout-allow-overlap>
+            <div id="as-typing" class="as-typing">
+              <span id="as-d1" class="as-dot"></span>
+              <span id="as-d2" class="as-dot"></span>
+              <span id="as-d3" class="as-dot"></span>
+            </div>
+
+            <div id="as-answer" class="as-answer-card">
+              <div class="as-answer-kicker">VERDICT · 12,480 MESSAGES SEARCHED</div>
+              <div class="as-answer-big">ZERO TIMES.</div>
+              <div class="as-answer-body">
+                19 weekend polls, 4 racket promises, and 0 actual games played all year.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: 9:16 Vertical Shareout Cards -->
+        <div class="as-right" data-layout-allow-overlap>
+          <!-- Card 1 (Dark) -->
+          <div id="as-card-1" class="as-card-frame as-card-dark" data-layout-allow-overlap data-layout-ignore>
+            <div>
+              <div class="as-ios-bar" style="color:#FFFFFF;">
+                <span>9:41</span>
+                <span style="font-size:18px;color:#0A84FF;">UNWRAPPED</span>
+              </div>
+              <div style="margin-top:8px;">
+                <span class="as-sc-tag" style="background:rgba(10,132,255,0.22);color:#64D2FF;">9:16 CARD</span>
+              </div>
+              <div class="as-sc-title-dark" style="margin-top:12px;">Court Time 2026</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="as-sc-mini-bubble-d">12,480 messages · 318 days</div>
+              <div class="as-sc-mini-bubble-b">we literally don't own rackets</div>
+            </div>
+
+            <div class="as-sc-foot" style="color:#AEAEB2;">Group Chat Unwrapped 2026</div>
+          </div>
+
+          <!-- Card 2 (Light) -->
+          <div id="as-card-2" class="as-card-frame as-card-light" data-layout-allow-overlap data-layout-ignore>
+            <div>
+              <div class="as-ios-bar" style="color:#111111;">
+                <span>9:41</span>
+                <span style="font-size:18px;color:#007AFF;">UNWRAPPED</span>
+              </div>
+              <div style="margin-top:8px;">
+                <span class="as-sc-tag" style="background:#F2F2F7;color:#007AFF;">SWITCH-UP</span>
+              </div>
+              <div class="as-sc-title-light" style="margin-top:12px;">Clark's Impulse-Buy Ban</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="as-sc-mini-bubble-l">No more impulse buys in 2026.</div>
+              <div class="as-sc-stamp-red">4 DAYS LATER</div>
+              <div class="as-sc-mini-bubble-l">accidentally won a slushie machine</div>
+            </div>
+
+            <div class="as-sc-foot" style="color:#636366;">1080 × 1920 · Ready to Paste</div>
+          </div>
+
+          <!-- Floating Cmd+V Pill -->
+          <div id="as-cmdv" class="as-cmdv-pill" data-layout-allow-overlap>
+            <span class="as-kbd">Cmd+V</span>
+            <span>straight into iMessage</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // 0.08s: Header snaps in
+      tl.fromTo("#as-h1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.24, ease: "expo.out" }, 0.08);
+      tl.fromTo("#as-eyebrow", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.24, ease: "power4.out" }, 0.14);
+
+      // 0.16s: Ask Chat slide-over panel glides in from left
+      tl.fromTo("#as-panel", { opacity: 0, x: -56, scale: 0.96 }, { opacity: 1, x: 0, scale: 1, duration: 0.28, ease: "expo.out" }, 0.16);
+
+      // 0.30s: Blue user question bubble pops in
+      tl.fromTo("#as-q", { opacity: 0, y: 20, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "back.out(1.4)" }, 0.30);
+
+      // 0.56s - 0.98s: Typing indicator appears and pulses deterministically
+      tl.fromTo("#as-typing", { opacity: 0, scale: 0.75, y: 12 }, { opacity: 1, scale: 1, y: 0, duration: 0.16, ease: "back.out(1.5)" }, 0.56);
+      ["#as-d1", "#as-d2", "#as-d3"].forEach((sel, i) => {
+        tl.set(sel, { opacity: 0.35, y: 0 }, 0);
+        const t = 0.64 + i * 0.08;
+        tl.to(sel, { opacity: 1, y: -6, duration: 0.11, ease: "power2.out" }, t);
+        tl.to(sel, { opacity: 0.35, y: 0, duration: 0.11, ease: "power2.in" }, t + 0.11);
+      });
+      tl.to("#as-typing", { opacity: 0, scale: 0.85, duration: 0.10, ease: "power2.in" }, 0.94);
+
+      // 1.00s: Bold ZERO TIMES. answer card snaps in!
+      tl.fromTo("#as-answer", { opacity: 0, y: 22, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: "expo.out" }, 1.00);
+
+      // 1.22s & 1.38s: Two 9:16 Shareout Cards fan in smoothly! (Rotation set via GSAP, never CSS)
+      tl.fromTo(
+        "#as-card-1",
+        { opacity: 0, x: 90, y: 36, rotation: 6, scale: 0.84 },
+        { opacity: 1, x: 0, y: 0, rotation: -6, scale: 1, duration: 0.34, ease: "expo.out" },
+        1.22
+      );
+      tl.fromTo(
+        "#as-card-2",
+        { opacity: 0, x: 110, y: 42, rotation: 14, scale: 0.84 },
+        { opacity: 1, x: 0, y: 0, rotation: 5, scale: 1, duration: 0.34, ease: "expo.out" },
+        1.38
+      );
+
+      // 1.62s: Floating Cmd+V pill pops cleanly into place!
+      tl.fromTo(
+        "#as-cmdv",
+        { opacity: 0, y: 28, scale: 0.78 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: "back.out(1.65)" },
+        1.62
+      );
+
+      // 3.08s - 3.38s: Clean zoom-back blur-out into End Card impact!
+      tl.to("#as-stage", { opacity: 0, scale: 0.93, filter: "blur(14px)", duration: 0.28, ease: "power3.in" }, 3.08);
+      tl.set("#as-bg", {}, 3.4);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-ask-share"] = tl;
+    })();
+  </script>
+</template>

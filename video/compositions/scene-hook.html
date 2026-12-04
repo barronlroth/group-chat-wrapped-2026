@@ -1,0 +1,288 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+    }
+
+    .hk-bg {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+    }
+
+    .hk-aura {
+      position: absolute;
+      left: 360px;
+      top: 120px;
+      width: 1200px;
+      height: 840px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(10, 132, 255, 0.24) 0%, rgba(48, 209, 88, 0.08) 42%, rgba(0, 0, 0, 0) 74%);
+      pointer-events: none;
+    }
+
+    .hk-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 112px 196px;
+      gap: 20px;
+    }
+
+    .hk-line {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      text-align: center;
+      line-height: 1.06;
+    }
+
+    .hk-word-muted {
+      display: inline-block;
+      font-size: 62px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #a1a1a6;
+    }
+
+    .hk-spotify-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 110px;
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      line-height: 1.02;
+      color: #30d158;
+      padding: 4px 12px;
+    }
+
+    .hk-hero-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 6px;
+    }
+
+    .hk-hero-prefix {
+      display: inline-block;
+      font-size: 106px;
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      color: #ffffff;
+    }
+
+    .hk-chat-bubble {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 102px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+      padding: 18px 46px 22px 46px;
+      border-radius: 46px;
+      box-shadow: 0 24px 72px rgba(10, 132, 255, 0.42);
+    }
+
+    .hk-chat-tail {
+      position: absolute;
+      right: -12px;
+      bottom: 0;
+      width: 38px;
+      height: 38px;
+      pointer-events: none;
+    }
+
+    .hk-typing-wrap {
+      margin-top: 38px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hk-typing-bubble {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #2c2c2e;
+      padding: 28px 42px;
+      border-radius: 36px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .hk-typing-tail {
+      position: absolute;
+      left: -10px;
+      bottom: 0;
+      width: 34px;
+      height: 34px;
+      pointer-events: none;
+    }
+
+    .hk-dot {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #aeaeb2;
+    }
+
+    .hk-typing-label {
+      font-size: 28px;
+      font-weight: 600;
+      color: #a1a1a6;
+      letter-spacing: -0.01em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-hook" data-width="1920" data-height="1080">
+    <div id="hk-bg" class="hk-bg"></div>
+    <div id="hk-aura" class="hk-aura" data-layout-ignore></div>
+
+    <div id="hk-stage" class="hk-stage">
+      <div id="hk-text-group" style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+        <div class="hk-line">
+          <span id="hk-w1" class="hk-word-muted">Ever</span>
+          <span id="hk-w2" class="hk-word-muted">wonder</span>
+          <span id="hk-w3" class="hk-word-muted">what</span>
+          <span id="hk-w4" class="hk-word-muted">a</span>
+        </div>
+
+        <div class="hk-line">
+          <span id="hk-spotify" class="hk-spotify-pill">Spotify Wrapped</span>
+        </div>
+
+        <div class="hk-line">
+          <span id="hk-w5" class="hk-word-muted">would</span>
+          <span id="hk-w6" class="hk-word-muted">look</span>
+          <span id="hk-w7" class="hk-word-muted">like</span>
+          <span id="hk-w8" class="hk-word-muted">for</span>
+        </div>
+
+        <div class="hk-hero-row">
+          <span id="hk-the" class="hk-hero-prefix">the</span>
+          <span id="hk-bubble" class="hk-chat-bubble">
+            group chat?
+            <svg class="hk-chat-tail" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M0 18H11.5C14.2 18 16.5 17.2 17.7 16.1C15.2 14.9 13.5 12.1 13.5 8.5V0H0V18Z" fill="#0A84FF" />
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <div id="hk-typing-wrap" class="hk-typing-wrap">
+        <div id="hk-typing-bubble" class="hk-typing-bubble">
+          <svg class="hk-typing-tail" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M18 18H6.5C3.8 18 1.5 17.2 0.3 16.1C2.8 14.9 4.5 12.1 4.5 8.5V0H18V18Z" fill="#2C2C2E" />
+          </svg>
+          <span id="hk-dot-1" class="hk-dot"></span>
+          <span id="hk-dot-2" class="hk-dot"></span>
+          <span id="hk-dot-3" class="hk-dot"></span>
+        </div>
+        <div id="hk-typing-label" class="hk-typing-label">Court Time (6 people)</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Ambient glow blooms softly on hero phrase
+      tl.fromTo("#hk-aura", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 1.4, ease: "power2.out" }, 0.6);
+
+      // Line 1: "Ever wonder what a" — "Ever" lands right on Frame 0 so thumbnail is alive!
+      tl.fromTo("#hk-w1", { opacity: 0.92, filter: "blur(0px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0);
+      const line1Rest = ["#hk-w2", "#hk-w3", "#hk-w4"];
+      line1Rest.forEach((sel, idx) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0, filter: "blur(10px)" },
+          { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power4.out" },
+          0.10 + idx * 0.08
+        );
+      });
+
+      // Line 2: "Spotify Wrapped" — punchy green accent
+      tl.fromTo(
+        "#hk-spotify",
+        { opacity: 0, scale: 0.9, filter: "blur(12px)" },
+        { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "expo.out" },
+        0.52
+      );
+
+      // Line 3: "would look like for" — ink blur-snap per word
+      const line3 = ["#hk-w5", "#hk-w6", "#hk-w7", "#hk-w8"];
+      line3.forEach((sel, idx) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0, filter: "blur(8px)" },
+          { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power4.out" },
+          1.00 + idx * 0.07
+        );
+      });
+
+      // Line 4: "the [group chat?]" — hero iMessage blue bubble pop!
+      tl.fromTo(
+        "#hk-the",
+        { opacity: 0, filter: "blur(10px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" },
+        1.42
+      );
+      tl.fromTo(
+        "#hk-bubble",
+        { opacity: 0, scale: 0.72, y: 14 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: "back.out(1.45)" },
+        1.52
+      );
+
+      // 2.02s: Incoming iMessage typing bubble pops in underneath
+      tl.fromTo(
+        "#hk-typing-wrap",
+        { opacity: 0, scale: 0.65, y: 30 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.26, ease: "back.out(1.5)" },
+        2.02
+      );
+
+      // Deterministic typing dot wave cycles (2 clean pulses between 2.18s and 3.04s)
+      const dots = ["#hk-dot-1", "#hk-dot-2", "#hk-dot-3"];
+      dots.forEach((sel, i) => {
+        tl.set(sel, { opacity: 0.35, y: 0, scale: 0.92 }, 0);
+        // Cycle 1
+        const t1 = 2.20 + i * 0.11;
+        tl.to(sel, { opacity: 1, y: -8, scale: 1.12, duration: 0.14, ease: "power2.out" }, t1);
+        tl.to(sel, { opacity: 0.35, y: 0, scale: 0.92, duration: 0.16, ease: "power2.in" }, t1 + 0.14);
+        // Cycle 2
+        const t2 = 2.62 + i * 0.11;
+        tl.to(sel, { opacity: 1, y: -8, scale: 1.12, duration: 0.14, ease: "power2.out" }, t2);
+        tl.to(sel, { opacity: 0.35, y: 0, scale: 0.92, duration: 0.14, ease: "power2.in" }, t2 + 0.14);
+      });
+
+      // 3.12s - 3.38s: Zoom-through transition into Scene 2
+      tl.to("#hk-text-group", { opacity: 0, filter: "blur(14px)", y: -36, duration: 0.24, ease: "power3.in" }, 3.12);
+      tl.to("#hk-typing-wrap", { scale: 1.32, opacity: 0, filter: "blur(10px)", duration: 0.24, ease: "power3.in" }, 3.14);
+
+      // Keep timeline active to scene duration
+      tl.set("#hk-bg", {}, 3.4);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-hook"] = tl;
+    })();
+  </script>
+</template>

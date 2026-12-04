@@ -1,0 +1,537 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+    }
+
+    .op-bg {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+    }
+
+    .op-glow {
+      position: absolute;
+      left: -120px;
+      top: 140px;
+      width: 960px;
+      height: 800px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(10, 132, 255, 0.18) 0%, rgba(10, 132, 255, 0) 70%);
+      pointer-events: none;
+    }
+
+    .op-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 108px 192px;
+      gap: 64px;
+    }
+
+    .op-left {
+      width: 750px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 22px;
+    }
+
+    .op-avatars {
+      display: flex;
+      align-items: center;
+      padding-left: 4px;
+    }
+
+    .op-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      border: 4px solid #000000;
+      margin-left: -8px;
+      flex-shrink: 0;
+    }
+
+    .op-avatar:first-child {
+      margin-left: 0;
+    }
+
+    .op-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(10, 132, 255, 0.16);
+      border: 1px solid rgba(10, 132, 255, 0.35);
+      color: #64d2ff;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .op-h1 {
+      font-size: 76px;
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+    }
+
+    .op-h1-accent {
+      color: #0a84ff;
+    }
+
+    .op-sub {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: #0a84ff;
+      line-height: 1.2;
+    }
+
+    .op-stats-card {
+      margin-top: 8px;
+      width: 100%;
+      background: #1c1c1e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 30px;
+      padding: 28px 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .op-metric-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .op-counter {
+      font-size: 74px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.035em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .op-counter-label {
+      font-size: 26px;
+      font-weight: 600;
+      color: #aeaeb2;
+    }
+
+    .op-days-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(48, 209, 88, 0.14);
+      border: 1px solid rgba(48, 209, 88, 0.35);
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 26px;
+      font-weight: 800;
+      color: #30d158;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .op-days-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #30d158;
+    }
+
+    /* Right column: authentic dark iMessage cascade */
+    .op-thread {
+      width: 722px;
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 36px;
+      padding: 28px 32px 34px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+    }
+
+    .op-thread-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .op-thread-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.015em;
+    }
+
+    .op-thread-meta {
+      font-size: 24px;
+      font-weight: 600;
+      color: #8e8e93;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .op-msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .op-msg-row-right {
+      justify-content: flex-end;
+    }
+
+    .op-msg-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .op-msg-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      max-width: 560px;
+    }
+
+    .op-msg-col-right {
+      align-items: flex-end;
+    }
+
+    .op-sender {
+      font-size: 22px;
+      font-weight: 600;
+      color: #8e8e93;
+      padding-left: 12px;
+    }
+
+    .op-bubble-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .op-bubble-gray {
+      position: relative;
+      background: #2c2c2e;
+      color: #ffffff;
+      font-size: 29px;
+      font-weight: 500;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      padding: 18px 26px;
+      border-radius: 26px;
+    }
+
+    .op-bubble-blue {
+      position: relative;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 29px;
+      font-weight: 600;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      padding: 18px 26px;
+      border-radius: 26px;
+    }
+
+    .op-tail-left {
+      position: absolute;
+      left: -6px;
+      bottom: 0;
+      width: 22px;
+      height: 22px;
+    }
+
+    .op-tail-right {
+      position: absolute;
+      right: -6px;
+      bottom: 0;
+      width: 22px;
+      height: 22px;
+    }
+
+    .op-tapback-row {
+      position: absolute;
+      top: -22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 5;
+    }
+
+    .op-tapback-left {
+      left: -10px;
+    }
+
+    .op-tapback-right {
+      right: -10px;
+    }
+
+    .op-tb {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      border: 3px solid #141416;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .op-tb-blue {
+      background: #0066d6;
+    }
+
+    .op-tb-pink {
+      background: #d91b42;
+    }
+
+    .op-tb-red {
+      background: #d92d20;
+    }
+
+    .op-curtain {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      pointer-events: none;
+      z-index: 20;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-opener" data-width="1920" data-height="1080">
+    <div id="op-bg" class="op-bg"></div>
+    <div id="op-glow" class="op-glow" data-layout-ignore></div>
+
+    <div id="op-stage" class="op-stage">
+      <!-- Left: Cast Stack + Title + Animated Counter -->
+      <div class="op-left">
+        <div id="op-avatars" class="op-avatars" data-layout-allow-overlap data-layout-allow-occlusion>
+          <div id="op-av-1" class="op-avatar" style="background:#0066D6;">BR</div>
+          <div id="op-av-2" class="op-avatar" style="background:#C25900;">CD</div>
+          <div id="op-av-3" class="op-avatar" style="background:#1B7F37;">MB</div>
+          <div id="op-av-4" class="op-avatar" style="background:#8938C4;">AB</div>
+          <div id="op-av-5" class="op-avatar" style="background:#D12B22;">ZP</div>
+          <div id="op-av-6" class="op-avatar" style="background:#0A759E;">JT</div>
+        </div>
+
+        <div id="op-eyebrow" class="op-eyebrow">GROUP CHAT UNWRAPPED · 2026</div>
+
+        <h1 id="op-h1" class="op-h1">
+          Group Chat Wrapped 2026:<br />
+          <span class="op-h1-accent">Court Time</span>
+        </h1>
+
+        <div id="op-sub" class="op-sub">SIX MEN, ZERO GAMES OF TENNIS PLAYED</div>
+
+        <div id="op-stats-card" class="op-stats-card">
+          <div class="op-metric-main">
+            <div id="op-counter" class="op-counter">0</div>
+            <div class="op-counter-label">messages in 2026</div>
+          </div>
+          <div id="op-days-pill" class="op-days-pill">
+            <span class="op-days-dot"></span>
+            <span>318 active days</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Authentic iMessage Cascade -->
+      <div id="op-thread" class="op-thread">
+        <div class="op-thread-header">
+          <div class="op-thread-title">Court Time (0 Games Played)</div>
+          <div class="op-thread-meta">6 People · 2026</div>
+        </div>
+
+        <!-- Msg 1: Alex (incoming gray) -->
+        <div id="op-msg-1" class="op-msg-row">
+          <div class="op-msg-avatar" style="background:#8938C4;" data-layout-ignore>AB</div>
+          <div class="op-msg-col">
+            <span class="op-sender" data-layout-ignore>Alex</span>
+            <div class="op-bubble-wrap">
+              <div class="op-bubble-gray">
+                who's down for tennis Saturday morning?
+                <svg class="op-tail-left" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M18 18H6.5C3.8 18 1.5 17.2 0.3 16.1C2.8 14.9 4.5 12.1 4.5 8.5V0H18V18Z" fill="#2C2C2E" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Msg 2: Miles (incoming gray) -->
+        <div id="op-msg-2" class="op-msg-row">
+          <div class="op-msg-avatar" style="background:#1B7F37;" data-layout-ignore>MB</div>
+          <div class="op-msg-col">
+            <span class="op-sender" data-layout-ignore>Miles</span>
+            <div class="op-bubble-wrap">
+              <div class="op-bubble-gray">
+                100% in, just let me find my racket
+                <svg class="op-tail-left" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M18 18H6.5C3.8 18 1.5 17.2 0.3 16.1C2.8 14.9 4.5 12.1 4.5 8.5V0H18V18Z" fill="#2C2C2E" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Msg 3: You (outgoing blue right) + HA HA 5 & Heart 4 -->
+        <div id="op-msg-3" class="op-msg-row op-msg-row-right" style="margin-top: 10px;">
+          <div class="op-msg-col op-msg-col-right">
+            <div class="op-bubble-wrap">
+              <div id="op-tb-3" class="op-tapback-row op-tapback-left" data-layout-allow-overlap data-layout-ignore>
+                <span class="op-tb op-tb-blue">
+                  <svg width="24" height="16" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                    <text x="14" y="8.5" text-anchor="middle" fill="#FFFFFF" font-size="8.8" font-weight="900" font-style="italic" font-family="Inter, sans-serif">HA</text>
+                    <text x="15" y="16.2" text-anchor="middle" fill="#FFFFFF" font-size="8.8" font-weight="900" font-style="italic" font-family="Inter, sans-serif">HA</text>
+                  </svg>
+                  <span>5</span>
+                </span>
+                <span class="op-tb op-tb-pink">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                  </svg>
+                  <span>4</span>
+                </span>
+              </div>
+              <div class="op-bubble-blue">
+                we literally don't own rackets
+                <svg class="op-tail-right" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M0 18H11.5C14.2 18 16.5 17.2 17.7 16.1C15.2 14.9 13.5 12.1 13.5 8.5V0H0V18Z" fill="#0A84FF" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Msg 4: Clark (incoming gray) + !! 3 -->
+        <div id="op-msg-4" class="op-msg-row" style="margin-top: 10px;">
+          <div class="op-msg-avatar" style="background:#C25900;" data-layout-ignore>CD</div>
+          <div class="op-msg-col">
+            <span class="op-sender" data-layout-ignore>Clark</span>
+            <div class="op-bubble-wrap">
+              <div id="op-tb-4" class="op-tapback-row op-tapback-right" data-layout-allow-overlap data-layout-ignore>
+                <span class="op-tb op-tb-red">
+                  <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M5.5 2.5L6.5 11.2M12.5 2.5L11.5 11.2" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" />
+                    <circle cx="6.6" cy="15" r="1.45" fill="#FFFFFF" />
+                    <circle cx="11.4" cy="15" r="1.45" fill="#FFFFFF" />
+                  </svg>
+                  <span>3</span>
+                </span>
+              </div>
+              <div class="op-bubble-gray">
+                counterpoint: brunch at 11
+                <svg class="op-tail-left" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <path d="M18 18H6.5C3.8 18 1.5 17.2 0.3 16.1C2.8 14.9 4.5 12.1 4.5 8.5V0H18V18Z" fill="#2C2C2E" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean white daylight wipe curtain at end of Scene 2 -->
+    <div id="op-curtain" class="op-curtain" data-layout-ignore></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const counterEl = document.getElementById("op-counter");
+      const counterState = { val: 0 };
+
+      // Ensure white curtain starts hidden below frame
+      tl.set("#op-curtain", { y: 1080, opacity: 1 }, 0);
+
+      // 0.08s: 6 overlapping avatars bounce in sequentially
+      const avatars = ["#op-av-1", "#op-av-2", "#op-av-3", "#op-av-4", "#op-av-5", "#op-av-6"];
+      avatars.forEach((sel, i) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0, scale: 0.35, y: 18 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.26, ease: "back.out(1.7)" },
+          0.08 + i * 0.055
+        );
+      });
+
+      // 0.34s: Eyebrow, H1, Blue Subtitle
+      tl.fromTo("#op-eyebrow", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.26, ease: "power4.out" }, 0.34);
+      tl.fromTo("#op-h1", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.28, ease: "expo.out" }, 0.44);
+      tl.fromTo("#op-sub", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.24, ease: "power4.out" }, 0.64);
+
+      // 0.80s: Metric card enters + counter rolls briskly to 12,480
+      tl.fromTo("#op-stats-card", { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: "expo.out" }, 0.78);
+      tl.fromTo(
+        counterState,
+        { val: 0 },
+        {
+          val: 12480,
+          duration: 1.35,
+          ease: "power3.out",
+          onUpdate: function () {
+            if (counterEl) {
+              counterEl.textContent = Math.round(counterState.val).toLocaleString("en-US");
+            }
+          },
+        },
+        0.86
+      );
+      tl.fromTo("#op-days-pill", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.28, ease: "back.out(1.4)" }, 1.25);
+
+      // Right thread container arrives
+      tl.fromTo("#op-thread", { opacity: 0, x: 48, scale: 0.96 }, { opacity: 1, x: 0, scale: 1, duration: 0.32, ease: "expo.out" }, 0.36);
+
+      // 4 authentic iMessage bubbles pop in rhythmically
+      tl.fromTo("#op-msg-1", { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: "back.out(1.35)" }, 0.66);
+      tl.fromTo("#op-msg-2", { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: "back.out(1.35)" }, 1.02);
+      tl.fromTo("#op-msg-3", { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: "back.out(1.4)" }, 1.40);
+      tl.fromTo("#op-tb-3", { opacity: 0, scale: 0.3, y: 12 }, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: "back.out(2.0)" }, 1.66);
+      tl.fromTo("#op-msg-4", { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: "back.out(1.35)" }, 1.92);
+      tl.fromTo("#op-tb-4", { opacity: 0, scale: 0.3, y: 12 }, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: "back.out(2.0)" }, 2.18);
+
+      // 3.30s - 3.58s: Clean bright daylight white wipe up into Scene 3
+      tl.to("#op-curtain", { y: 0, duration: 0.28, ease: "power3.inOut" }, 3.3);
+      tl.set("#op-bg", {}, 3.6);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-opener"] = tl;
+    })();
+  </script>
+</template>

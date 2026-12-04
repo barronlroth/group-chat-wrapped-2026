@@ -32,6 +32,7 @@ export default function PickerPage() {
   const [query, setQuery] = useState('');
   const [selectedChatId, setSelectedChatId] = useState<string>(DEMO_CHAT_ITEM.chatId);
   const [pipeline, setPipeline] = useState<PipelineMode>('single-pass');
+  const [apiKeyOpen, setApiKeyOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const hasAutoSelectedRealChat = useRef(false);
@@ -137,6 +138,21 @@ export default function PickerPage() {
 
   const isSelectedDemo = selectedChat.chatId === DEMO_CHAT_ITEM.chatId;
 
+  const handleSaveApiKey = useCallback(async (apiKey: string) => {
+    const res = await fetch('/api/settings/api-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apiKey }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(body.error || `Server returned ${res.status}`);
+    }
+    setHealth(body as HealthStatus);
+    setServerOffline(false);
+    setApiKeyOpen(false);
+  }, []);
+
   const handleSaveNicknames = useCallback(
     async (chatId: string, nicknames: Record<string, string>) => {
       const res = await fetch(
@@ -172,6 +188,8 @@ export default function PickerPage() {
         health={health}
         serverOffline={serverOffline}
         checking={checking}
+        apiKeyOpen={apiKeyOpen}
+        onToggleApiKeyPanel={() => setApiKeyOpen((prev) => !prev)}
         onRecheck={() => void loadWorkspace(true)}
       />
 
@@ -199,12 +217,14 @@ export default function PickerPage() {
                       Demo Fixture
                     </span>
                     <span className="picker-font-mono picker-tabular text-xs text-[#48505A]">
-                      {formatMessageCount(DEMO_CHAT_ITEM.messageCount2026)} msgs · 6 cast
+                      {formatMessageCount(DEMO_CHAT_ITEM.messageCount2026)} msgs ·{' '}
+                      {DEMO_CHAT_ITEM.participants.length} cast
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[#48505A]">
-                    Full synthetic 2026 transcript, forensic stats, and demo photo receipts.
-                    Preview all three prototypes immediately with zero permissions required.
+                    Full synthetic 2026 group chat with Wildest Stories, Switch-Ups, and candid
+                    photo receipts. Launch iMessage Native immediately with zero permissions
+                    required.
                   </p>
                 </div>
 
@@ -213,9 +233,13 @@ export default function PickerPage() {
                     <Link
                       key={proto.id}
                       to={buildPrototypeHref(proto.route, 'demo', pipeline)}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#C6BEB0] bg-[#FCFBF7] px-2.5 text-xs font-medium text-[#15181C] hover:border-[#1847C4] hover:bg-[#1847C4] hover:text-white transition-colors"
+                      className={
+                        proto.recommended
+                          ? 'inline-flex h-8 items-center gap-1 rounded-lg bg-[#1847C4] px-3 text-xs font-medium text-white hover:bg-[#12389E] transition-colors'
+                          : 'inline-flex h-8 items-center gap-1 rounded-lg border border-[#C6BEB0] bg-[#FCFBF7] px-2.5 text-xs font-medium text-[#15181C] hover:border-[#1847C4] hover:text-[#1847C4] transition-colors'
+                      }
                     >
-                      <span>{proto.name.split(' ')[0]}</span>
+                      <span>{proto.recommended ? 'iMessage Demo' : proto.name.split(' ')[0]}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </Link>
                   ))}
@@ -232,11 +256,14 @@ export default function PickerPage() {
               </div>
             </section>
 
-            {/* Conditional Recovery Panel (Missing FDA / Server Offline / Missing Gemini Key) */}
+            {/* Conditional Recovery Panel (Missing FDA / Server Offline / Gemini API Key Setup) */}
             <AccessRecoveryPanel
               health={health}
               serverOffline={serverOffline}
               checking={checking}
+              apiKeyOpen={apiKeyOpen}
+              onCloseApiKeyPanel={() => setApiKeyOpen(false)}
+              onSaveApiKey={handleSaveApiKey}
               onRecheck={() => void loadWorkspace(true)}
             />
 
@@ -359,9 +386,9 @@ export default function PickerPage() {
                         Once Full Disk Access is enabled and the local server is running, your
                         2026 iMessage group chats appear here sorted by message volume. Use{' '}
                         <strong className="font-semibold text-[#15181C]">
-                          The Delusion Council
+                          {DEMO_CHAT_ITEM.displayName}
                         </strong>{' '}
-                        in the inspector to explore all three prototypes now.
+                        in the inspector to explore iMessage Native and the alternate themes now.
                       </p>
                     </>
                   ) : (

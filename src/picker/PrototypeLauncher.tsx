@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Layers, Zap } from 'lucide-react';
+import { ArrowUpRight, Layers, Sparkles, Zap } from 'lucide-react';
 import type { PipelineMode, PrototypeTheme } from '../shared/types';
 import { PIPELINE_OPTIONS, PROTOTYPE_SPECS, buildPrototypeHref } from './types';
 
@@ -22,13 +22,16 @@ export function PrototypeLauncher({
 }: PrototypeLauncherProps) {
   const activePipeline =
     PIPELINE_OPTIONS.find((opt) => opt.id === pipeline) ?? PIPELINE_OPTIONS[0];
+  const primaryProto =
+    PROTOTYPE_SPECS.find((p) => p.recommended) ?? PROTOTYPE_SPECS[0];
+  const alternateProtos = PROTOTYPE_SPECS.filter((p) => p.id !== primaryProto.id);
 
   return (
-    <section aria-label="Prototype launcher" className="border-b border-[#DCD5C7]">
-      <div className="px-5 pt-4 pb-3">
+    <section aria-label="Launch experience" className="border-b border-[#DCD5C7]">
+      <div className="px-5 pt-4 pb-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="picker-font-display text-[15px] font-semibold text-[#15181C]">
-            Launch Prototype
+            Launch Unwrapped
           </h3>
           <span className="text-xs text-[#58606B]">
             {isDemo
@@ -41,15 +44,40 @@ export function PrototypeLauncher({
           </span>
         </div>
 
+        {/* Primary Recommended Experience: iMessage Native */}
+        <Link
+          to={buildPrototypeHref(primaryProto.route, chatId, pipeline)}
+          className="group mt-3 flex items-center gap-3.5 rounded-xl border border-[#A5BCF0] bg-[#EAF0FC] px-3.5 py-3 text-left hover:border-[#1847C4] hover:bg-[#DFE9FC] transition-colors"
+        >
+          <PrototypeSpecimen kind={primaryProto.id} />
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="picker-font-display text-[15px] font-semibold text-[#0E2E87] group-hover:text-[#1847C4] transition-colors">
+                {primaryProto.name}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#1847C4] px-2 py-0.5 text-[10.5px] font-semibold text-white">
+                <Sparkles className="h-2.5 w-2.5" strokeWidth={2} />
+                Recommended
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs leading-snug text-[#283B66]">
+              {primaryProto.tagline}
+            </p>
+          </div>
+
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1847C4] text-white group-hover:bg-[#12389E] transition-colors">
+            <ArrowUpRight className="h-4 w-4" strokeWidth={2} />
+          </span>
+        </Link>
+
         {/* Compact AI Pipeline Segmented Selector */}
-        <div className="mt-3">
+        <div className="mt-3.5">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <span className="text-xs font-medium text-[#48505A]">AI Pipeline</span>
-            {isDemo && (
-              <span className="picker-font-mono text-[11px] text-[#58606B]">
-                ?pipeline={pipeline}
-              </span>
-            )}
+            <span className="picker-font-mono text-[11px] text-[#58606B]">
+              {pipeline === 'single-pass' ? 'Default' : 'Optional'}
+            </span>
           </div>
 
           <div
@@ -97,36 +125,43 @@ export function PrototypeLauncher({
         </div>
       </div>
 
-      {/* 3 Distinct Prototype Launchers — flush hairline-divided rows (zero nested cards) */}
-      <div className="divide-y divide-[#EAE4D8] border-t border-[#EAE4D8]">
-        {PROTOTYPE_SPECS.map((proto) => {
-          const href = buildPrototypeHref(proto.route, chatId, pipeline);
-          return (
-            <Link
-              key={proto.id}
-              to={href}
-              className="group flex items-center gap-3.5 px-5 py-3 text-left bg-[#FCFBF7] hover:bg-[#F3EFE6] transition-colors"
-            >
-              <PrototypeSpecimen kind={proto.id} />
+      {/* Secondary Alternate Themes */}
+      <div className="border-t border-[#EAE4D8]">
+        <div className="bg-[#F8F5EE] px-5 py-1.5 border-b border-[#EAE4D8]">
+          <span className="text-[11px] font-medium text-[#58606B]">
+            Alternate Visual Themes
+          </span>
+        </div>
+        <div className="divide-y divide-[#EAE4D8]">
+          {alternateProtos.map((proto) => {
+            const href = buildPrototypeHref(proto.route, chatId, pipeline);
+            return (
+              <Link
+                key={proto.id}
+                to={href}
+                className="group flex items-center gap-3 px-5 py-2.5 text-left bg-[#FCFBF7] hover:bg-[#F3EFE6] transition-colors"
+              >
+                <PrototypeSpecimen kind={proto.id} />
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="picker-font-display text-sm font-semibold text-[#15181C] group-hover:text-[#1847C4] transition-colors">
-                    {proto.name}
-                  </span>
-                  <span className="picker-font-mono text-[11px] text-[#58606B]">
-                    {proto.route}
-                  </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="picker-font-display text-[13.5px] font-semibold text-[#15181C] group-hover:text-[#1847C4] transition-colors">
+                      {proto.name}
+                    </span>
+                    <span className="picker-font-mono text-[11px] text-[#58606B]">
+                      {proto.route}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#48505A] truncate">{proto.tagline}</p>
                 </div>
-                <p className="mt-0.5 text-xs text-[#48505A] truncate">{proto.tagline}</p>
-              </div>
 
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#DCD5C7] bg-[#F8F5EE] text-[#48505A] group-hover:border-[#1847C4] group-hover:bg-[#1847C4] group-hover:text-white transition-colors">
-                <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-              </span>
-            </Link>
-          );
-        })}
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#DCD5C7] bg-[#F8F5EE] text-[#48505A] group-hover:border-[#1847C4] group-hover:bg-[#1847C4] group-hover:text-white transition-colors">
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

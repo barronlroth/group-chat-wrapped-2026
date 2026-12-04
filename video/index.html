@@ -1,0 +1,213 @@
+<!doctype html>
+<html
+  lang="en"
+  data-resolution="landscape"
+  data-composition-variables='[
+    {"id":"chatName","type":"string","label":"Group Chat Name","default":"Court Time (0 Games Played)"},
+    {"id":"totalMessages","type":"string","label":"Total Messages","default":"12,480"},
+    {"id":"repoUrl","type":"string","label":"GitHub Repo URL","default":"github.com/barronlroth/group-chat-wrapped-2026"},
+    {"id":"accentBlue","type":"color","label":"iMessage Blue","default":"#0A84FF"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Group Chat Unwrapped 2026 — Launch Film</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #000000;
+        font-family: "Inter", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #000000;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Scene 1: The Hook (0.0s - 3.4s) -->
+      <div
+        id="scene-hook"
+        class="clip"
+        data-composition-id="scene-hook"
+        data-composition-src="compositions/scene-hook.html"
+        data-start="0"
+        data-duration="3.4"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1;"
+      ></div>
+
+      <!-- Scene 2: The Reveal + Message Cascade (3.4s - 7.0s) -->
+      <div
+        id="scene-opener"
+        class="clip"
+        data-composition-id="scene-opener"
+        data-composition-src="compositions/scene-opener.html"
+        data-start="3.4"
+        data-duration="3.6"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2;"
+      ></div>
+
+      <!-- Scene 3: Biggest Switch-Ups (7.0s - 11.2s) -->
+      <div
+        id="scene-switchups"
+        class="clip"
+        data-composition-id="scene-switchups"
+        data-composition-src="compositions/scene-switchups.html"
+        data-start="7.0"
+        data-duration="4.2"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 3;"
+      ></div>
+
+      <!-- Scene 4: Wildest Stories of 2026 (11.2s - 15.8s) -->
+      <div
+        id="scene-stories"
+        class="clip"
+        data-composition-id="scene-stories"
+        data-composition-src="compositions/scene-stories.html"
+        data-start="11.2"
+        data-duration="4.6"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 4;"
+      ></div>
+
+      <!-- Scene 5: Ask Chat + 9:16 Shareout Cards (15.8s - 19.2s) -->
+      <div
+        id="scene-ask-share"
+        class="clip"
+        data-composition-id="scene-ask-share"
+        data-composition-src="compositions/scene-ask-share.html"
+        data-start="15.8"
+        data-duration="3.4"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 5;"
+      ></div>
+
+      <!-- Scene 6: End Card — Performed Mark + CTA (19.2s - 22.0s) -->
+      <div
+        id="scene-endcard"
+        class="clip"
+        data-composition-id="scene-endcard"
+        data-composition-src="compositions/scene-endcard.html"
+        data-start="19.2"
+        data-duration="2.8"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 6;"
+      ></div>
+
+      <!-- Track 1: Upbeat Lyria 3.5 Music Bed (0.0s - 22.0s, smooth fade-out at end) -->
+      <audio
+        id="bgm-bed"
+        class="clip"
+        src="assets/audio/launch-bed.mp3"
+        data-start="0"
+        data-duration="22"
+        data-volume="0.46"
+        data-fade-out="1.2"
+        data-track-index="1"
+      ></audio>
+
+      <!-- Track 2: Primary Timed iMessage Bleeps, Bloops, Sends, Tapbacks, Stamps & Whooshes -->
+      <!-- Scene 1: Hook -->
+      <audio id="sfx-hk-spotify" class="clip" src="assets/audio/stamp-hit.wav" data-start="0.54" data-duration="0.185" data-volume="0.78" data-track-index="2"></audio>
+      <audio id="sfx-hk-bubble" class="clip" src="assets/audio/imsg-send-1.wav" data-start="1.52" data-duration="0.142" data-volume="0.90" data-track-index="2"></audio>
+      <audio id="sfx-hk-typing-in" class="clip" src="assets/audio/imsg-bloop-2.wav" data-start="2.01" data-duration="0.195" data-volume="0.84" data-track-index="2"></audio>
+      <audio id="sfx-cut-1" class="clip" src="assets/audio/whoosh-1.wav" data-start="3.18" data-duration="0.320" data-volume="0.80" data-track-index="2"></audio>
+
+      <!-- Scene 2: Opener + Cascade -->
+      <audio id="sfx-op-av1" class="clip" src="assets/audio/imsg-bloop-1.wav" data-start="3.52" data-duration="0.195" data-volume="0.64" data-track-index="2"></audio>
+      <audio id="sfx-op-av2" class="clip" src="assets/audio/imsg-bloop-2.wav" data-start="3.73" data-duration="0.195" data-volume="0.64" data-track-index="2"></audio>
+      <audio id="sfx-op-m1" class="clip" src="assets/audio/imsg-bloop-1.wav" data-start="4.05" data-duration="0.195" data-volume="0.88" data-track-index="2"></audio>
+      <audio id="sfx-op-m2" class="clip" src="assets/audio/imsg-bloop-2.wav" data-start="4.41" data-duration="0.195" data-volume="0.88" data-track-index="2"></audio>
+      <audio id="sfx-op-m3" class="clip" src="assets/audio/imsg-send-1.wav" data-start="4.80" data-duration="0.142" data-volume="0.92" data-track-index="2"></audio>
+      <audio id="sfx-op-tb3" class="clip" src="assets/audio/tapback-pop-1.wav" data-start="5.09" data-duration="0.092" data-volume="0.92" data-track-index="2"></audio>
+      <audio id="sfx-op-m4" class="clip" src="assets/audio/imsg-bloop-3.wav" data-start="5.31" data-duration="0.195" data-volume="0.88" data-track-index="2"></audio>
+      <audio id="sfx-op-tb4" class="clip" src="assets/audio/tapback-pop-2.wav" data-start="5.61" data-duration="0.095" data-volume="0.92" data-track-index="2"></audio>
+      <audio id="sfx-cut-2" class="clip" src="assets/audio/whoosh-2.wav" data-start="6.74" data-duration="0.340" data-volume="0.84" data-track-index="2"></audio>
+
+      <!-- Scene 3: Biggest Switch-Ups -->
+      <audio id="sfx-sw-left" class="clip" src="assets/audio/imsg-bloop-1.wav" data-start="7.37" data-duration="0.195" data-volume="0.88" data-track-index="2"></audio>
+      <audio id="sfx-sw-stamp" class="clip" src="assets/audio/stamp-hit.wav" data-start="8.10" data-duration="0.185" data-volume="0.95" data-track-index="2"></audio>
+      <audio id="sfx-sw-right" class="clip" src="assets/audio/imsg-bloop-3.wav" data-start="8.47" data-duration="0.195" data-volume="0.90" data-track-index="2"></audio>
+      <audio id="sfx-sw-tb" class="clip" src="assets/audio/tapback-pop-1.wav" data-start="9.05" data-duration="0.092" data-volume="0.95" data-track-index="2"></audio>
+      <audio id="sfx-cut-3" class="clip" src="assets/audio/whoosh-1.wav" data-start="10.95" data-duration="0.320" data-volume="0.82" data-track-index="2"></audio>
+
+      <!-- Scene 4: Wildest Stories -->
+      <audio id="sfx-st-tab" class="clip" src="assets/audio/tapback-pop-2.wav" data-start="11.51" data-duration="0.095" data-volume="0.80" data-track-index="2"></audio>
+      <audio id="sfx-st-m1" class="clip" src="assets/audio/imsg-bloop-1.wav" data-start="11.91" data-duration="0.195" data-volume="0.88" data-track-index="2"></audio>
+      <audio id="sfx-st-m2" class="clip" src="assets/audio/imsg-bloop-2.wav" data-start="12.59" data-duration="0.195" data-volume="0.88" data-track-index="2"></audio>
+      <audio id="sfx-st-m3" class="clip" src="assets/audio/imsg-send-2.wav" data-start="13.22" data-duration="0.145" data-volume="0.92" data-track-index="2"></audio>
+      <audio id="sfx-st-tb1" class="clip" src="assets/audio/tapback-pop-1.wav" data-start="13.63" data-duration="0.092" data-volume="0.92" data-track-index="2"></audio>
+      <audio id="sfx-st-tb2" class="clip" src="assets/audio/tapback-pop-2.wav" data-start="13.77" data-duration="0.095" data-volume="0.92" data-track-index="2"></audio>
+      <audio id="sfx-cut-4" class="clip" src="assets/audio/whoosh-2.wav" data-start="15.52" data-duration="0.340" data-volume="0.84" data-track-index="2"></audio>
+
+      <!-- Scene 5: Ask Chat + 9:16 Shareout Cards -->
+      <audio id="sfx-as-q" class="clip" src="assets/audio/imsg-send-1.wav" data-start="16.10" data-duration="0.142" data-volume="0.90" data-track-index="2"></audio>
+      <audio id="sfx-as-ans" class="clip" src="assets/audio/stamp-hit.wav" data-start="16.82" data-duration="0.185" data-volume="0.95" data-track-index="2"></audio>
+      <audio id="sfx-as-c1" class="clip" src="assets/audio/imsg-bloop-2.wav" data-start="17.05" data-duration="0.195" data-volume="0.84" data-track-index="2"></audio>
+      <audio id="sfx-as-c2" class="clip" src="assets/audio/imsg-bloop-3.wav" data-start="17.26" data-duration="0.195" data-volume="0.84" data-track-index="2"></audio>
+      <audio id="sfx-as-cmdv" class="clip" src="assets/audio/tapback-pop-1.wav" data-start="17.46" data-duration="0.092" data-volume="0.92" data-track-index="2"></audio>
+
+      <!-- Scene 6: End Card CTA pop -->
+      <audio id="sfx-ec-cta" class="clip" src="assets/audio/tapback-pop-2.wav" data-start="19.75" data-duration="0.095" data-volume="0.88" data-track-index="2"></audio>
+
+      <!-- Track 3: Layered Typing Pulses & End-Card Riser Impact -->
+      <audio id="sfx-hk-typing-loop" class="clip" src="assets/audio/typing-pulse.wav" data-start="2.18" data-duration="0.88" data-volume="0.62" data-track-index="3"></audio>
+      <audio id="sfx-as-typing-loop" class="clip" src="assets/audio/typing-pulse.wav" data-start="16.36" data-duration="0.42" data-volume="0.58" data-track-index="3"></audio>
+      <audio id="sfx-ec-riser" class="clip" src="assets/audio/riser-impact.wav" data-start="18.21" data-duration="1.400" data-volume="0.94" data-track-index="3"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#root", {}, 0);
+      tl.set("#root", {}, 22);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

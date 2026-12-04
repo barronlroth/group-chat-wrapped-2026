@@ -1,0 +1,197 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+    }
+
+    .ec-bg {
+      position: absolute;
+      inset: 0;
+      background: #000000;
+    }
+
+    .ec-aura {
+      position: absolute;
+      left: 360px;
+      top: 100px;
+      width: 1200px;
+      height: 880px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(10, 132, 255, 0.32) 0%, rgba(10, 132, 255, 0.08) 44%, rgba(0, 0, 0, 0) 74%);
+      pointer-events: none;
+    }
+
+    .ec-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 108px 192px;
+      gap: 34px;
+      text-align: center;
+    }
+
+    /* Performed Mark: stacked avatars converging around iMessage bubble emblem */
+    .ec-mark {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0px;
+    }
+
+    .ec-av {
+      width: 78px;
+      height: 78px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffffff;
+      border: 5px solid #000000;
+      margin-left: -18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+
+    .ec-av:first-child {
+      margin-left: 0;
+    }
+
+    .ec-center-icon {
+      width: 92px;
+      height: 92px;
+      border-radius: 26px;
+      background: #0a84ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 5px solid #000000;
+      margin-left: -14px;
+      margin-right: 4px;
+      box-shadow: 0 20px 54px rgba(10, 132, 255, 0.55);
+      z-index: 4;
+      flex-shrink: 0;
+    }
+
+    .ec-title {
+      font-size: 98px;
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: -0.045em;
+      color: #ffffff;
+    }
+
+    .ec-year {
+      color: #0a84ff;
+    }
+
+    .ec-tagline {
+      font-size: 33px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: #aeaeb2;
+      max-width: 1200px;
+    }
+
+    .ec-cta-pill {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      padding: 22px 42px;
+      border-radius: 999px;
+      background: #1c1c1e;
+      border: 2px solid rgba(10, 132, 255, 0.65);
+      box-shadow: 0 20px 54px rgba(10, 132, 255, 0.28);
+      color: #ffffff;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .ec-gh-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene-endcard" data-width="1920" data-height="1080">
+    <div id="ec-bg" class="ec-bg"></div>
+    <div id="ec-aura" class="ec-aura" data-layout-ignore></div>
+
+    <div id="ec-stage" class="ec-stage">
+      <!-- Performed Stacked Avatar Mark -->
+      <div id="ec-mark" class="ec-mark" data-layout-allow-overlap data-layout-allow-occlusion>
+        <div id="ec-a1" class="ec-av" style="background:#0066D6;">BR</div>
+        <div id="ec-a2" class="ec-av" style="background:#C25900;">CD</div>
+        <div id="ec-a3" class="ec-av" style="background:#1B7F37;">MB</div>
+        <div id="ec-icon" class="ec-center-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3C6.48 3 2 6.86 2 11.62C2 14.33 3.45 16.75 5.73 18.33L4.6 21.6L8.4 20.08C9.53 20.38 10.74 20.54 12 20.54C17.52 20.54 22 16.68 22 11.92C22 7.16 17.52 3 12 3Z" fill="#FFFFFF" />
+          </svg>
+        </div>
+        <div id="ec-a4" class="ec-av" style="background:#8938C4;">AB</div>
+        <div id="ec-a5" class="ec-av" style="background:#D12B22;">ZP</div>
+        <div id="ec-a6" class="ec-av" style="background:#0A759E;">JT</div>
+      </div>
+
+      <h1 id="ec-title" class="ec-title">
+        Group Chat Unwrapped <span class="ec-year">2026</span>
+      </h1>
+
+      <div id="ec-tagline" class="ec-tagline">
+        Runs locally on Mac · Free with Google AI Pro / Ultra API credits
+      </div>
+
+      <div id="ec-cta" class="ec-cta-pill">
+        <svg class="ec-gh-icon" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+          <path d="M12 1.27a11 11 0 00-3.48 21.46c.55.09.73-.28.73-.55v-1.84c-3.03.64-3.67-1.46-3.67-1.46-.55-1.29-1.28-1.65-1.28-1.65-.92-.65.1-.65.1-.65 1.1 0 1.73 1.1 1.73 1.1.92 1.65 2.57 1.2 3.21.92a2 2 0 01.64-1.47c-2.47-.27-5.04-1.19-5.04-5.5 0-1.1.46-2.1 1.2-2.84a3.76 3.76 0 010-2.93s.91-.28 3.11 1.1c1.8-.49 3.7-.49 5.5 0 2.1-1.38 3.02-1.1 3.02-1.1a3.76 3.76 0 010 2.93c.83.74 1.2 1.74 1.2 2.94 0 4.21-2.57 5.13-5.04 5.4.45.37.82.92.82 2.02v3.03c0 .27.1.64.73.55A11 11 0 0012 1.27" />
+        </svg>
+        <span data-var-text="repoUrl">github.com/barronlroth/group-chat-wrapped-2026</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // 0.08s: Impact glow blooms cleanly
+      tl.fromTo("#ec-aura", { opacity: 0, scale: 0.65 }, { opacity: 1, scale: 1, duration: 0.55, ease: "expo.out" }, 0.08);
+
+      // 0.10s (global 19.30s): Performed stacked avatar mark converges from spread into tight lockup!
+      tl.fromTo("#ec-icon", { opacity: 0, scale: 1.55, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.30, ease: "expo.out" }, 0.10);
+      tl.fromTo("#ec-a1", { opacity: 0, x: -110, scale: 0.6 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: "expo.out" }, 0.12);
+      tl.fromTo("#ec-a2", { opacity: 0, x: -75, scale: 0.6 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: "expo.out" }, 0.14);
+      tl.fromTo("#ec-a3", { opacity: 0, x: -40, scale: 0.6 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: "expo.out" }, 0.16);
+      tl.fromTo("#ec-a4", { opacity: 0, x: 40, scale: 0.6 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: "expo.out" }, 0.16);
+      tl.fromTo("#ec-a5", { opacity: 0, x: 75, scale: 0.6 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: "expo.out" }, 0.14);
+      tl.fromTo("#ec-a6", { opacity: 0, x: 110, scale: 0.6 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: "expo.out" }, 0.12);
+
+      // 0.24s: Giant centered wordmark slams crisp & holds dead still
+      tl.fromTo("#ec-title", { opacity: 0, scale: 0.94, filter: "blur(12px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.30, ease: "expo.out" }, 0.24);
+
+      // 0.36s: Crisp tagline
+      tl.fromTo("#ec-tagline", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.24, ease: "power4.out" }, 0.36);
+
+      // 0.52s (global 19.72s): Crisp open-source CTA pill pops in & holds 2.28s through 2.8s (global 22.0s)!
+      tl.fromTo("#ec-cta", { opacity: 0, y: 18, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: "back.out(1.45)" }, 0.52);
+
+      // Clean hold through 2.8s
+      tl.set("#ec-bg", {}, 2.8);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["scene-endcard"] = tl;
+    })();
+  </script>
+</template>

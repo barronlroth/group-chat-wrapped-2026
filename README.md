@@ -1,82 +1,131 @@
-# Group Chat Wrapped 2026
+# Group Chat Unwrapped 2026
 
-Turn a year of your macOS iMessage group chat into a Spotify Wrapped-style season finale — tabloid headlines up top, ice-cold deadpan forensic receipts underneath, and one-click **1080×1920 (9:16)** PNG cards ready to paste (`Cmd+V`) straight back into the chat.
+Turn a full year of your macOS iMessage group chat into a season finale you can click through, interrogate with follow-up questions, and paste straight back into the chat as **1080×1920 (9:16)** PNG cards.
 
-Runs 100% locally on your Mac. Reads `~/Library/Messages/chat.db` read-only, computes exhaustive deterministic iMessage forensics, pairs them with full-year Gemini Interactions API analysis and Multimodal Vision photo curation, and hydrates every single quoted receipt verbatim by `msg_id` from SQLite so nothing is ever fabricated.
+Runs 100% locally on your Mac. Reads `~/Library/Messages/chat.db` and macOS Contacts strictly **read-only**, computes deterministic 2026 forensics locally, reads the full transcript once on **Gemini 4 Neon** (Single-Pass, medium thinking), and hydrates every quoted receipt verbatim by `msg_id` from SQLite so nothing is ever fabricated.
 
-## Three Interactive Visual Worlds
+<p align="center">
+  <img src="./docs/screenshots/demo-opener.png" alt="Group Chat Unwrapped 2026 — iMessage Native Opener (Demo Mode)" width="100%" />
+</p>
 
-Compare all three aesthetics live against the exact same cached Wrapped data (or try the built-in synthetic Demo Chat, **The Delusion Council**, with zero permissions required):
+| Biggest Switch-Ups | Wildest Stories of 2026 |
+| :---: | :---: |
+| <img src="./docs/screenshots/demo-switchups.png" alt="Biggest Switch-Ups slide in iMessage Native (Demo Mode)" width="100%" /> | <img src="./docs/screenshots/demo-stories.png" alt="Wildest Stories of 2026 slide in iMessage Native (Demo Mode)" width="100%" /> |
 
-- **`/editorial`** — *Spotify Wrapped Editorial*: drenched per-slide color-blocked worlds, oversized kinetic `Archivo Black` display typography, geometric backdrops, and bold 9:16 editorial posters.
-- **`/imessage`** — *Unhinged iMessage Native*: authentic Apple Messages daylight/midnight bubbles with curved SVG tails, `•••` typing-indicator suspense reveals, dashed unsent ghost bubbles, and iOS Contact-Poster 9:16 roast cards.
-- **`/zine`** — *Nostalgic Zine / Scrapbook*: rotating risograph/newsprint/manila/xerox paper stocks, tilted Polaroid frames with masking tape, highlighter swipes, and rubber-stamp verdicts.
+*All screenshots above come from the built-in synthetic Demo Chat (**Court Time (0 Games Played)**) — zero personal data.*
 
-Each aesthetic includes a bespoke bundled **Lyria 3.5** instrumental soundtrack (`public/audio/`) plus layered Web Audio reveal SFX (with a mute toggle).
+## What's Inside
 
-## Deterministic iMessage Forensics
+- **Authentic macOS iMessage Native (`/imessage`)** — Native San Francisco typography, real macOS Contact photos with First + Last initials fallback, strict Apple Messages bubble ownership (blue right-aligned strictly for your own texts, gray left-aligned for everyone else), manual linear slide pacing (`←` / `→` / `Space`), and full uncropped **Most-Reacted Photos** curated from your `.heic` / `.jpg` attachments.
+- **Wildest Stories of 2026** — Surfaces the top 2–3 real-life stories that actually happened to people in your chat this year, backed by sequential verbatim message receipts and tapbacks.
+- **Biggest Switch-Ups** — Pairs receipts days or months apart where someone contradicted themselves in public, complete with day-count stamps and deadpan forensic verdicts.
+- **Ask Chat (Stateful Multi-Turn Q&A)** — Click **Ask Chat** on any slide to keep interrogating the full 2026 transcript (`"Who flaked the most?"`, `"What happened in May?"`). Powered by `gemini-4-neon` with `previous_interaction_id` so follow-ups reuse your chat's live session.
+- **1080×1920 (9:16) `Cmd+V` Shareout Cards** — Copy any slide or individual cast roast card directly to your clipboard (`Cmd+V` straight into Apple Messages), download individual PNGs, or export the entire season as a `.zip` from the Finale Gallery.
+- **Optional Alternate Visual Themes** — Compare **Editorial (`/editorial`)** and **Zine / Scrapbook (`/zine`)** against the exact same cached 2026 deck at any time.
 
-Before the LLM writes a single word, `server/forensics.ts` extracts and computes exact numbers directly from `chat.db` (including modern macOS binary `attributedBody` decoding and `.heic` → `.jpg` attachment conversion via `sips`):
+### Deterministic iMessage Forensics
 
-- **The Cowardice Ledger (`date_retracted` & `date_edited`)** — unsent messages and panicked edits per member
-- **Unwatched Link & Reel Spammer** — domain breakdown (`instagram.com`, `tiktok.com`, `x.com`, `open.spotify.com`, `airbnb.com`) cross-checked against 15-minute reply/tapback silence
-- **Sleep-Adjusted Daytime Room Killer** — messages followed by ≥6 hours of silence excluding 11 PM–7 AM overnight gaps
-- **Longest Unbroken Solo Monologue** — max consecutive unanswered messages and duration
-- **Tapback Matrix (including Sequoia custom emoji tapbacks)** — Comedian Efficiency (Laughs per 100 texts), Screaming Into the Void (lowest reaction rate), Secret Hater, and lopsided Heart ratios
-- **One-Word Reply Merchant vs. Essay Writer** — percentage of ≤2-word replies vs. average word count
-- **Chronically Online vs. The Ghost** — median reply latency, longest silent disappearance in days, and comeback receipt
-- **3 AM Demon, Secret 1-on-1 Detector, TF-IDF Signature Words, ALL-CAPS Rage, Voice Note Counts, and Top 5 Z-Score Spike Days**
+Before the model writes a single headline, `server/forensics.ts` computes exact numbers directly from `chat.db` (including modern macOS binary `attributedBody` decoding, Sequoia custom emoji tapbacks, and on-demand `.heic` → `.jpg` conversion via `sips`):
 
-All raw numbers remain inspectable in the collapsible **Receipts & Stats** drawer on the Finale screen.
+- Unsent and panicked edited texts per member
+- Unwatched link & Reel spammer rates (cross-checked against 15-minute reply/tapback silence)
+- Sleep-adjusted daytime conversation killers (excluding 11 PM–7 AM overnight gaps)
+- Longest unbroken solo monologue, 3 AM demon, secret 1-on-1 rallies, and reply latency
+- Full tapback matrix (laughs per 100 texts, lowest reaction rate, lopsided hearts)
+- Top volume spike days, signature catchphrases, voice note counts, and 7×24 activity heatmaps
 
-## Quick Start
+All raw numbers remain inspectable in the **Receipts & Stats** drawer on the Finale screen.
+
+---
+
+## Quick Start (3 Steps)
 
 ### Prerequisites
-- macOS with Apple Messages (`~/Library/Messages/chat.db`)
-- Node.js 22+ (tested on Node 26 using built-in `node:sqlite`)
-- A Gemini API key via `GEMINI_API_KEY` environment variable or authenticated via [`gemini-api`](https://aistudio.google.com/docs/cli.md) macOS Keychain
+- **macOS** with Apple Messages (`~/Library/Messages/chat.db`)
+- **Node.js 22+** (uses built-in `node:sqlite`)
 
-### Install & Run
+### 1. Clone & Install
 
 ```bash
+git clone https://github.com/barronroth/groupChatWrapped2026.git
+cd groupChatWrapped2026
 npm install
-npm run dev
 ```
 
-Open **http://localhost:5173** in your browser:
-1. Click **Editorial**, **iMessage**, or **Zine** on the **Demo Fixture** bar to preview all three worlds immediately with no permissions.
-2. To analyze your real 2026 group chats, grant **Full Disk Access** to your terminal app (`System Settings → Privacy & Security → Full Disk Access`), restart your terminal, and click **Re-check**.
-3. Pick any 2026 group chat, optionally type real names for unresolved phone numbers/emails, choose an AI pipeline, and launch.
+### 2. Grant Full Disk Access (for Real Chats)
 
-### Production Build
+To read your local 2026 iMessage group chats:
+1. Open **System Settings → Privacy & Security → Full Disk Access**.
+2. Enable your terminal app (**Terminal**, iTerm, Warp, Ghostty, or VS Code).
+3. Restart your terminal if macOS prompts.
+
+> Want to try it immediately with zero permissions or API key? Skip straight to Step 3 and click **iMessage Demo** on the **Court Time (0 Games Played)** Demo Fixture bar.
+
+### 3. Launch
 
 ```bash
-npm run build
-npm start
+# Development mode (hot reload — opens at http://localhost:5173)
+npm run dev
+
+# Or production single-server build (serves on http://localhost:4310)
+npm run build && npm start
+# (Shortcut: npm run wrapped)
 ```
 
-Serves both the API and the built frontend on **http://localhost:4310**.
+Pick any 2026 group chat, optionally add names for unresolved phone numbers/emails in the Cast Directory, and launch **iMessage Native**.
 
-## A/B Pipeline Eval (Compare on Your Own Chat)
+---
 
-Compare **`writers-room`** (2-pass: `gemini-4-hydrogen` receipt miner → `gemini-4-neon` comedy editor) against **`single-pass`** (1 extended-thinking `gemini-4-neon` call) directly on one of your real 2026 group chats:
+## API Key Setup (2 Easy Paths — Free with Google AI Pro / Ultra)
+
+Group Chat Unwrapped supports **two zero-friction ways** to connect your Gemini API key. Pick whichever fits your setup:
+
+### Option 1: Standard (No CLI Needed) — Paste in App UI or `.env.local`
+1. **Have Google AI Pro or Google AI Ultra?** You get free monthly Gemini API credits included with your plan (**$10/mo** on Google AI Pro, **$40–$100/mo** on Google AI Ultra) — follow the [step-by-step guide to claim your credits in Google AI Studio](https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio) and create an API key in [Google AI Studio](https://aistudio.google.com/).
+2. Start the app (`npm run dev` or `npm start`) and paste your key directly into the **Gemini API Key Setup** panel in the UI. It saves locally to gitignored `.env.local` (`GEMINI_API_KEY=...`).
+3. Alternatively, export `GEMINI_API_KEY` in your shell before starting the server.
+
+### Option 2: Already Use the `gemini-api` CLI? (Zero Extra Setup)
+If you already use Google's `gemini-api` CLI, you don't need to copy or paste anything:
+
+```bash
+gemini-api configure --api-key "YOUR_KEY"
+```
+
+Group Chat Unwrapped automatically detects your saved key from **macOS Keychain** (`gemini-api`) or `~/.config/gemini-api/config.yaml` and shows a green **`Gemini · Keychain (gemini-api)`** badge in the header.
+
+**Key resolution order:** `GEMINI_API_KEY` / `GOOGLE_API_KEY` env var → `.env.local` → `.env` → macOS Keychain (`gemini-api`) → `~/.config/gemini-api/config.yaml`.
+
+---
+
+## Cost Breakdown
+
+| Action | Typical Cost | Notes |
+| :--- | :--- | :--- |
+| **Generate 1 Group Chat Unwrapped** | **~$0.40 – $0.70** | Full 2026 transcript read once on `gemini-4-neon` (Single-Pass, medium thinking) + Vision photo curation. Easily covered by free Google AI Pro ($10/mo) or Ultra ($40–$100/mo) monthly API credits. |
+| **Re-watch, switch themes, export 9:16 PNGs** | **$0.00** | Cached locally in `.cache/wrapped/`. Re-opening or exporting cards never hits the API again unless you click Refresh. |
+| **Ask Chat follow-up questions** | **Pennies / question** | Reuses the stored `previous_interaction_id` session with implicit context caching instead of re-uploading the transcript. |
+| **Demo Mode (`Court Time`)** | **$0.00** | Runs 100% offline with synthetic fixture data. |
+
+---
+
+## A/B Pipeline Eval
+
+Compare the default **`single-pass`** pipeline (`gemini-4-neon` medium thinking + stateful Ask Chat session) against the optional **`writers-room`** 2-pass pipeline (`gemini-4-hydrogen` receipt scout → `gemini-4-neon` comedy editor) directly on one of your 2026 group chats:
 
 ```bash
 npm run eval -- "Your Group Chat Name"
 ```
 
-Outputs both JSON decks into `.cache/eval/` and prints a side-by-side table of latency, slide types selected, suspense beats, verbatim SQLite hydration accuracy, headlines, and sample roasts.
+Saves both JSON decks to `.cache/eval/` and prints a side-by-side table of latency, slide selection, verbatim SQLite hydration accuracy, headlines, and sample verdicts.
 
-## Controls & Sharing
+---
 
-- **Playback:** Auto-advancing Stories cadence with top progress bars and selective 2-beat suspense reveals (`Space` to pause/resume, `←`/`→` or click edges to navigate, mute toggle in top bar).
-- **9:16 Shareouts:** Click **9:16 Share** on any slide — or use the **Finale Export Gallery** (which also generates individual 9:16 Roast Cards for every cast member) — to toggle blur/hide on sensitive quotes or photos, **Copy Image (`Cmd+V`)** straight into iMessage, download individual PNGs, or **Download All (`.zip`)**.
+## Privacy & Local Storage
 
-## Privacy
-
-- `chat.db` and macOS Contacts (`AddressBook-v22.abcddb`) are opened strictly **read-only** locally.
-- Generated decks, nicknames, and converted JPEG attachments are stored only inside the gitignored `.cache/` directory.
-- When generating a Wrapped for a live chat, the resolved 2026 transcript, computed forensics, and top reacted photos are sent directly from your Mac to the Gemini API using your own API key (`store: false`).
+- `~/Library/Messages/chat.db` and `AddressBook-v22.abcddb` are opened strictly **read-only** (`{ readOnly: true }`) on your Mac — nothing is ever written to Apple Messages or Contacts.
+- Your API key (`.env.local`), cached decks (`.cache/wrapped/`), Ask Chat session pointers (`.cache/sessions/`), nicknames (`.cache/nicknames.json`), and converted JPEG attachments (`.cache/media/`) live strictly inside gitignored local files.
+- When generating a live Unwrapped deck or asking a follow-up question in **Ask Chat**, your resolved 2026 transcript, forensic summary, and top-reacted photos are sent directly from your Mac to the Gemini API using your own API key. (Single-Pass sets `store: true` solely to support multi-turn **Ask Chat** via `previous_interaction_id`; Writers' Room uses `store: false`.)
 
 ## License
 

@@ -1,0 +1,11 @@
+{
+  "name": "group-chat-unwrapped-2026-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.13 preview",
+    "check": "npx --yes hyperframes@0.10.13 check",
+    "render": "npx --yes hyperframes@0.10.13 render",
+    "share": "npx --yes hyperframes@0.10.13 share"
+  }
+}

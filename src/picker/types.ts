@@ -7,22 +7,24 @@ export interface PrototypeSpec {
   route: string;
   tagline: string;
   detail: string;
+  recommended?: boolean;
 }
 
 export const PROTOTYPE_SPECS: PrototypeSpec[] = [
+  {
+    id: 'imessage',
+    name: 'iMessage Native',
+    route: '/imessage',
+    tagline: 'Authentic macOS bubbles, Wildest Stories & Ask Chat',
+    detail: 'Native Messages slides, uncropped Top Photos & 9:16 shareouts',
+    recommended: true,
+  },
   {
     id: 'editorial',
     name: 'Editorial',
     route: '/editorial',
     tagline: 'Color-blocked kinetic Wrapped',
     detail: 'Saturated full-bleed plates, oversized type, rapid cuts',
-  },
-  {
-    id: 'imessage',
-    name: 'iMessage Native',
-    route: '/imessage',
-    tagline: 'Unhinged Apple bubbles & tapbacks',
-    detail: 'Authentic Messages chrome breaking the fourth wall',
   },
   {
     id: 'zine',
@@ -42,16 +44,18 @@ export interface PipelineOption {
 
 export const PIPELINE_OPTIONS: PipelineOption[] = [
   {
+    id: 'single-pass',
+    label: 'Single-Pass',
+    badge: 'Gemini 4 Neon',
+    summary:
+      'Reads the full 2026 transcript once on Gemini 4 Neon (medium thinking) and keeps a live stateful session for Ask Chat follow-ups.',
+  },
+  {
     id: 'writers-room',
     label: "Writers' Room",
     badge: '2-Pass',
-    summary: 'Hydrogen mines receipts across 2026; Neon edits & sharpens the deck.',
-  },
-  {
-    id: 'single-pass',
-    label: 'Single-Pass',
-    badge: 'Thinking',
-    summary: 'One structured Neon reasoning pass for faster turnaround.',
+    summary:
+      'Optional 2-pass pipeline: Gemini 4 Hydrogen mines receipts across 2026, then Gemini 4 Neon edits the final deck.',
   },
 ];
 
