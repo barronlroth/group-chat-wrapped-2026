@@ -38,9 +38,9 @@ All raw numbers remain inspectable in the **Receipts & Stats** drawer on the Fin
 
 ---
 
-## Fastest Setup: Use an AI Agent (Antigravity, Claude Code, Codex)
+## Fastest Setup: Use Antigravity (or others)
 
-Want zero manual terminal wrangling? Paste this prompt into **Antigravity** (or Claude Code, Codex, or Cursor) on your Mac:
+Want zero manual terminal wrangling? Paste this prompt into **Antigravity** (or other coding agents) on your Mac:
 
 ```text
 Clone https://github.com/barronlroth/group-chat-wrapped-2026, follow AGENTS.md to install and start it locally on my Mac, check /api/health to help me grant Full Disk Access and connect my Gemini API key (or detect my gemini-api CLI), and open Group Chat Unwrapped 2026 in my browser.
@@ -90,15 +90,12 @@ Pick any 2026 group chat, optionally add names for unresolved phone numbers/emai
 
 ## API Key Setup (2 Easy Paths — Free with Google AI Pro / Ultra)
 
-Group Chat Unwrapped supports **two zero-friction ways** to connect your Gemini API key. Pick whichever fits your setup:
+> **Have Google AI Pro or Google AI Ultra?** You get free monthly Gemini API credits included with your plan (**$10/mo** on Google AI Pro, **$40–$100/mo** on Google AI Ultra) — follow the [step-by-step guide to claim your credits in Google AI Studio](https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio) and create an API key in [Google AI Studio](https://aistudio.google.com/).
 
-### Option 1: Standard (No CLI Needed) — Paste in App UI or `.env.local`
-1. **Have Google AI Pro or Google AI Ultra?** You get free monthly Gemini API credits included with your plan (**$10/mo** on Google AI Pro, **$40–$100/mo** on Google AI Ultra) — follow the [step-by-step guide to claim your credits in Google AI Studio](https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio) and create an API key in [Google AI Studio](https://aistudio.google.com/).
-2. Start the app (`npm run dev` or `npm start`) and paste your key directly into the **Gemini API Key Setup** panel in the UI. It saves locally to gitignored `.env.local` (`GEMINI_API_KEY=...`).
-3. Alternatively, export `GEMINI_API_KEY` in your shell before starting the server.
+Group Chat Unwrapped supports **two zero-friction ways** to connect your Gemini API key:
 
-### Option 2: Already Use the `gemini-api` CLI? (Zero Extra Setup)
-If you already use Google's `gemini-api` CLI, you don't need to copy or paste anything:
+### Option 1: Use the `gemini-api` CLI (Recommended — Zero Extra Setup)
+If you already use Google's `gemini-api` CLI, you don't need to copy or paste anything into the app:
 
 ```bash
 gemini-api configure --api-key "YOUR_KEY"
@@ -106,15 +103,22 @@ gemini-api configure --api-key "YOUR_KEY"
 
 Group Chat Unwrapped automatically detects your saved key from **macOS Keychain** (`gemini-api`) or `~/.config/gemini-api/config.yaml` and shows a green **`Gemini · Keychain (gemini-api)`** badge in the header.
 
+### Option 2: No CLI Needed — Paste in App UI or `.env.local`
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/).
+2. Start the app (`npm run dev` or `npm start`) and paste your key directly into the **Gemini API Key Setup** panel in the UI. It saves locally to gitignored `.env.local` (`GEMINI_API_KEY=...`).
+3. Alternatively, export `GEMINI_API_KEY` in your shell before starting the server.
+
 **Key resolution order:** `GEMINI_API_KEY` / `GOOGLE_API_KEY` env var → `.env.local` → `.env` → macOS Keychain (`gemini-api`) → `~/.config/gemini-api/config.yaml`.
 
 ---
 
 ## Cost Breakdown
 
+*Benchmark based on an active year-long group chat of **~15,000 texts total (~45 texts/day)** (smaller chats around **~6,500 texts / ~20 texts/day** land toward the low end).*
+
 | Action | Typical Cost | Notes |
 | :--- | :--- | :--- |
-| **Generate 1 Group Chat Unwrapped** | **~$0.40 – $0.70** | Full 2026 transcript read once on `gemini-4-neon` (Single-Pass, medium thinking) + Vision photo curation. Easily covered by free Google AI Pro ($10/mo) or Ultra ($40–$100/mo) monthly API credits. |
+| **Generate 1 Group Chat Unwrapped** | **~$0.40 – $0.70** | Full 2026 transcript (~15,000 texts total / ~45 texts/day) read once on `gemini-4-neon` (Single-Pass, medium thinking) + Vision photo curation. Easily covered by free Google AI Pro ($10/mo) or Ultra ($40–$100/mo) monthly API credits. |
 | **Re-watch, switch themes, export 9:16 PNGs** | **$0.00** | Cached locally in `.cache/wrapped/`. Re-opening or exporting cards never hits the API again unless you click Refresh. |
 | **Ask Chat follow-up questions** | **Pennies / question** | Reuses the stored `previous_interaction_id` session with implicit context caching instead of re-uploading the transcript. |
 | **Demo Mode (`Court Time`)** | **$0.00** | Runs 100% offline with synthetic fixture data. |

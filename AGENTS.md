@@ -1,6 +1,6 @@
 # Agent Onboarding & Repo Guide
 
-Use this runbook when setting up **Group Chat Unwrapped 2026** for a user on macOS (Antigravity, Claude Code, Codex, Cursor, etc.).
+Use this runbook when setting up **Group Chat Unwrapped 2026** for a user on macOS (Antigravity or other coding agents).
 
 ## 1. Setup Runbook (Run in Order)
 
@@ -11,7 +11,7 @@ Use this runbook when setting up **Group Chat Unwrapped 2026** for a user on mac
 3. **Start the local server** in the background (`npm start` — serves UI + API on `http://localhost:4310`).
    - *Done when:* `curl -s http://localhost:4310/api/health` returns JSON with `"ok": true`.
 4. **Inspect `/api/health` and resolve the two macOS prerequisites:**
-   - **`hasFullDiskAccess: false`:** macOS blocks reading `~/Library/Messages/chat.db` until the **host app executing the server** has Full Disk Access (e.g., **Antigravity**, Terminal, iTerm, Ghostty, Warp, or Cursor — grant it to whichever app owns the running shell, not blindly `Terminal.app`). Open the pane for the user:
+   - **`hasFullDiskAccess: false`:** macOS blocks reading `~/Library/Messages/chat.db` until the **host app executing the server** has Full Disk Access (e.g., **Antigravity**, Terminal, iTerm, Ghostty, or Warp — grant it to whichever app owns the running shell, not blindly `Terminal.app`). Open the pane for the user:
      ```bash
      open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
      ```
