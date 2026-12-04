@@ -1,0 +1,34 @@
+# Agent Onboarding & Repo Guide
+
+Use this runbook when setting up **Group Chat Unwrapped 2026** for a user on macOS (Antigravity, Claude Code, Codex, Cursor, etc.).
+
+## 1. Setup Runbook (Run in Order)
+
+1. **Verify Node 22+** (`node -v`). Built-in `node:sqlite` requires Node 22 or newer. If missing or older, ask the user before installing Node 22+ via Homebrew or `nvm`.
+   - *Done when:* `node -v` prints `v22.x` or higher.
+2. **Install & build** (`npm install && npm run build`).
+   - *Done when:* `tsc --noEmit && vite build` exits `0`.
+3. **Start the local server** in the background (`npm start` — serves UI + API on `http://localhost:4310`).
+   - *Done when:* `curl -s http://localhost:4310/api/health` returns JSON with `"ok": true`.
+4. **Inspect `/api/health` and resolve the two macOS prerequisites:**
+   - **`hasFullDiskAccess: false`:** macOS blocks reading `~/Library/Messages/chat.db` until the **host app executing the server** has Full Disk Access (e.g., **Antigravity**, Terminal, iTerm, Ghostty, Warp, or Cursor — grant it to whichever app owns the running shell, not blindly `Terminal.app`). Open the pane for the user:
+     ```bash
+     open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
+     ```
+     After the user toggles access on and restarts the host app/server, re-check `/api/health` until `hasFullDiskAccess: true`.
+   - **`hasContactsAccess: false`:** Optional. Unlocks real contact names and macOS Contact photos; falls back cleanly to phone numbers and initials if denied.
+   - **`hasGeminiKey: false`:** Check if `gemini-api` CLI is installed (`which gemini-api`):
+     - If installed, guide the user to run `gemini-api configure --api-key "YOUR_KEY"` (auto-detected from macOS Keychain or `~/.config/gemini-api/config.yaml`).
+     - Otherwise, direct the user to paste their Gemini API key in the web UI at `http://localhost:4310` (saves to gitignored `.env.local` via `POST /api/settings/api-key`). Remind Google AI Pro ($10/mo) and Ultra ($40–$100/mo) subscribers they can claim free monthly API credits in Google AI Studio: `https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio`.
+   - *Done when:* `/api/health` returns `hasFullDiskAccess: true` and `hasGeminiKey: true` (or the user asks to preview Demo Mode first).
+5. **Open the app in the user's browser:**
+   - Main picker (real chats + API key setup): `http://localhost:4310`
+   - Zero-setup synthetic demo: `http://localhost:4310/imessage?chat=demo`
+   - *Done when:* the page renders cleanly and the user can pick a 2026 group chat.
+
+## 2. Architecture & Gotchas
+
+- **Read-only local databases:** `server/imessage.ts` reads `~/Library/Messages/chat.db` and `server/contacts.ts` reads `AddressBook-v22.abcddb` with `{ readOnly: true }`. Keep every database open strictly read-only.
+- **Dotfile media serving:** Converted `.heic` → `.jpg` attachments live in `.cache/media/`; Express `res.sendFile` must retain `{ dotfiles: 'allow' }`.
+- **Single-Pass default:** `server/gemini.ts` defaults to `single-pass` on `gemini-4-neon` (`thinking_level: 'medium'`, `store: true`) so `POST /api/chats/:chatId/ask` can reuse `previous_interaction_id` for stateful **Ask Chat** follow-ups.
+- **Privacy boundary:** Treat `~/Library/Messages/chat.db`, `.cache/`, and `.env.local` as strictly local user data. Let the local web app read and display transcripts rather than printing private messages or API keys into agent chat logs, and keep `.cache/` and `.env.local` untracked.

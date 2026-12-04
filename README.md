@@ -38,7 +38,19 @@ All raw numbers remain inspectable in the **Receipts & Stats** drawer on the Fin
 
 ---
 
-## Quick Start (3 Steps)
+## Fastest Setup: Use an AI Agent (Antigravity, Claude Code, Codex)
+
+Want zero manual terminal wrangling? Paste this prompt into **Antigravity** (or Claude Code, Codex, or Cursor) on your Mac:
+
+```text
+Clone https://github.com/barronlroth/group-chat-wrapped-2026, follow AGENTS.md to install and start it locally on my Mac, check /api/health to help me grant Full Disk Access and connect my Gemini API key (or detect my gemini-api CLI), and open Group Chat Unwrapped 2026 in my browser.
+```
+
+> **For agents:** Follow the step-by-step setup runbook, `/api/health` checklist, and macOS Full Disk Access deep-link in [`AGENTS.md`](./AGENTS.md).
+
+---
+
+## Manual Quick Start (3 Steps)
 
 ### Prerequisites
 - **macOS** with Apple Messages (`~/Library/Messages/chat.db`)
@@ -47,8 +59,8 @@ All raw numbers remain inspectable in the **Receipts & Stats** drawer on the Fin
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/barronroth/groupChatWrapped2026.git
-cd groupChatWrapped2026
+git clone https://github.com/barronlroth/group-chat-wrapped-2026.git
+cd group-chat-wrapped-2026
 npm install
 ```
 
