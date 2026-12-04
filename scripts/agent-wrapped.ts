@@ -261,6 +261,81 @@ interface AgentDraftInput extends DeckBlueprint {
   }>;
 }
 
+function validateAgentDraft(parsed: unknown, schemaPath: string): AgentDraftInput {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Invalid draft.json: expected a JSON object matching ${schemaPath}.`);
+  }
+
+  const obj = parsed as Record<string, unknown>;
+  const missing: string[] = [];
+
+  const requireString = (container: unknown, fieldPath: string, key: string) => {
+    if (!container || typeof container !== 'object' || Array.isArray(container)) {
+      missing.push(fieldPath);
+      return;
+    }
+    const val = (container as Record<string, unknown>)[key];
+    if (typeof val !== 'string' || !val.trim()) {
+      missing.push(fieldPath);
+    }
+  };
+
+  for (const key of ['headline', 'subhead', 'seasonSubtitle', 'verdict']) {
+    requireString(obj.opener, `opener.${key}`, key);
+  }
+  for (const key of ['headline', 'subhead', 'verdict']) {
+    requireString(obj.macroChaos, `macroChaos.${key}`, key);
+  }
+  for (const key of ['castHeadline', 'castSubhead', 'castVerdict']) {
+    requireString(obj, key, key);
+  }
+  if (!Array.isArray(obj.cast)) {
+    missing.push('cast (array)');
+  }
+  for (const key of [
+    'headline',
+    'subhead',
+    'verdict',
+    'diagnosisTitle',
+    'seasonRating',
+    'mvpName',
+    'mvpReason',
+    'biggestMenaceName',
+    'biggestMenaceReason',
+    'prediction2027',
+  ]) {
+    requireString(obj.diagnosis, `diagnosis.${key}`, key);
+  }
+  if (
+    !obj.diagnosis ||
+    typeof obj.diagnosis !== 'object' ||
+    Array.isArray(obj.diagnosis) ||
+    typeof (obj.diagnosis as Record<string, unknown>).leakSurvivalPct !== 'number' ||
+    !Number.isFinite((obj.diagnosis as Record<string, unknown>).leakSurvivalPct)
+  ) {
+    missing.push('diagnosis.leakSurvivalPct (number)');
+  }
+  if (
+    !obj.diagnosis ||
+    typeof obj.diagnosis !== 'object' ||
+    Array.isArray(obj.diagnosis) ||
+    !Array.isArray((obj.diagnosis as Record<string, unknown>).posterStats)
+  ) {
+    missing.push('diagnosis.posterStats (array)');
+  }
+  if (!Array.isArray(obj.selectedDynamicSlides)) {
+    missing.push('selectedDynamicSlides (array)');
+  }
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Invalid draft.json: missing or empty required field(s): ${missing.join(', ')}. Check ${schemaPath}.`,
+    );
+  }
+
+  return parsed as AgentDraftInput;
+}
+
 function cmdHydrate(query: string, customDraftPath?: string, modelLabel = 'antigravity-agent'): void {
   const target = resolveTargetChat(query);
   const chat = loadChatById(target.chatId);
@@ -284,12 +359,7 @@ function cmdHydrate(query: string, customDraftPath?: string, modelLabel = 'antig
     rawJson = rawJson.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   }
 
-  const parsed = JSON.parse(rawJson) as AgentDraftInput;
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.selectedDynamicSlides)) {
-    throw new Error(
-      `Invalid draft.json: expected DeckBlueprint JSON matching ${path.join(workDir, 'draft-schema.json')}.`,
-    );
-  }
+  const parsed = validateAgentDraft(JSON.parse(rawJson), path.join(workDir, 'draft-schema.json'));
 
   // Hydrate agent-curated photos against deterministic PhotoCandidate metadata
   const candByAttachmentId = new Map(
@@ -303,6 +373,10 @@ function cmdHydrate(query: string, customDraftPath?: string, modelLabel = 'antig
     if (!Number.isInteger(id) || seenAtt.has(id)) continue;
     const cand = candByAttachmentId.get(id);
     if (!cand) continue;
+    const converted = isWhatsAppAttachmentId(cand.attachmentId)
+      ? ensureWhatsAppAttachment(cand.attachmentId, 1024)
+      : ensureWebSafeAttachment(cand.attachmentId, cand.filename, cand.mimeType, 1024);
+    if (!converted || !fs.existsSync(converted.filePath)) continue;
     seenAtt.add(id);
     curatedPhotos.push({
       id: `photo-${cand.attachmentId}`,

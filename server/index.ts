@@ -357,7 +357,7 @@ if (IS_PROD) {
         next();
         return;
       }
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile('index.html', { root: distDir });
     });
   }
 }

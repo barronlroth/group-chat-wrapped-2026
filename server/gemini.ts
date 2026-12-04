@@ -1620,7 +1620,11 @@ export function assembleWrappedPayload(
           const receipts = (st.receiptMsgIds ?? [])
             .map((id) => hydrateReceipt(id, `rcpt-story-${i}-${id}`, chat, telemetry))
             .filter((r): r is HydratedReceipt => Boolean(r))
-            .sort((a, b2) => a.msgId - b2.msgId)
+            .sort((a, b2) => {
+              const aMs = chat.messageById.get(a.msgId)?.timestampMs ?? Date.parse(a.timestamp);
+              const bMs = chat.messageById.get(b2.msgId)?.timestampMs ?? Date.parse(b2.timestamp);
+              return aMs - bMs || a.msgId - b2.msgId;
+            })
             .slice(0, 4);
           if (receipts.length === 0) continue;
           hydratedStories.push({
