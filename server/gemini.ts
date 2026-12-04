@@ -362,7 +362,12 @@ RULES:
   try {
     const interaction = await ai.interactions.create({
       model: MODEL_HYDROGEN,
-      input: inputBlocks,
+      input: [
+        {
+          type: 'user_input',
+          content: inputBlocks,
+        },
+      ],
       store: false,
       response_format: {
         type: 'text',
