@@ -4,16 +4,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Grid2x2,
+  MessageSquareText,
   RefreshCw,
   Share,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import './imessage.css';
 import type { CastMember } from '../../shared/types';
 import { useWrappedData } from '../../shared/useWrappedData';
-import { useWrappedAudio } from '../../shared/audio';
 import {
   CommentaryNote,
   ContactAvatar,
@@ -26,14 +24,15 @@ import { buildLinearDeck } from './slideMeta';
 import { SlideRenderer } from './SlideRenderer';
 import { ShareModal, type ShareTarget } from './ShareModal';
 import { FinaleGallery } from './FinaleGallery';
+import { AskChatDrawer } from './AskChatDrawer';
 
 export default function IMessageWrapped() {
   const [searchParams] = useSearchParams();
   const { data, loading, error, reload } = useWrappedData();
-  const { muted, toggleMute, triggerSfx } = useWrappedAudio('imessage');
 
   const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [selectedMember, setSelectedMember] = useState<CastMember | null>(null);
+  const [askOpen, setAskOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [isFinale, setIsFinale] = useState(false);
 
@@ -55,23 +54,13 @@ export default function IMessageWrapped() {
       const clamped = Math.max(0, Math.min(idx, deckSteps.length - 1));
       setIsFinale(false);
       setStepIndex(clamped);
-      const target = deckSteps[clamped];
-      if (target?.type === 'tease') {
-        triggerSfx('suspense');
-      } else if (target?.slide.suspense) {
-        triggerSfx('pop');
-        setTimeout(() => triggerSfx('slam'), 60);
-      } else {
-        triggerSfx('pop');
-      }
     },
-    [deckSteps, triggerSfx],
+    [deckSteps.length],
   );
 
   const goToFinale = useCallback(() => {
     setIsFinale(true);
-    triggerSfx('whoosh');
-  }, [triggerSfx]);
+  }, []);
 
   const goToSlideIndex = useCallback(
     (slideIdx: number) => {
@@ -113,10 +102,11 @@ export default function IMessageWrapped() {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (shareTarget || selectedMember) {
+      if (shareTarget || selectedMember || askOpen) {
         if (e.key === 'Escape') {
           setShareTarget(null);
           setSelectedMember(null);
+          setAskOpen(false);
         }
         return;
       }
@@ -130,7 +120,7 @@ export default function IMessageWrapped() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [next, prev, shareTarget, selectedMember]);
+  }, [next, prev, shareTarget, selectedMember, askOpen]);
 
   // Support optional deep-link query params (?slide=<idx>, ?view=finale, ?share=1, ?forensics=1)
   const initialSlideParam = searchParams.get('slide');
@@ -232,7 +222,7 @@ export default function IMessageWrapped() {
       : true;
 
   const handleStageClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (isFinale || shareTarget || selectedMember) return;
+    if (isFinale || shareTarget || selectedMember || askOpen) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('[data-interactive="true"], button, a, input, textarea')) return;
 
@@ -420,16 +410,13 @@ export default function IMessageWrapped() {
 
             <button
               type="button"
-              onClick={toggleMute}
-              className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
-                dark
-                  ? 'bg-white/12 hover:bg-white/22 text-white'
-                  : 'bg-black/6 hover:bg-black/12 text-[#111111]'
-              }`}
-              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              title={muted ? 'Unmute audio' : 'Mute audio'}
+              onClick={() => setAskOpen(true)}
+              style={{ backgroundColor: dark ? IMSG.blueDark : IMSG.blueLight }}
+              className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-white inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+              title="Ask Gemini 4 Neon follow-up questions about this 2026 chat"
             >
-              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              <MessageSquareText size={13} />
+              <span>Ask Chat</span>
             </button>
           </div>
         </div>
@@ -443,7 +430,6 @@ export default function IMessageWrapped() {
           onReplay={restart}
           onJumpToSlide={goToSlideIndex}
           onOpenShare={(target) => setShareTarget(target)}
-          onActionSfx={() => triggerSfx('shutter')}
         />
       ) : (
         <main
@@ -615,7 +601,14 @@ export default function IMessageWrapped() {
           target={shareTarget}
           data={data}
           onClose={() => setShareTarget(null)}
-          onActionSfx={() => triggerSfx('shutter')}
+        />
+      )}
+
+      {/* Stateful Gemini 4 Neon Q&A Drawer */}
+      {askOpen && (
+        <AskChatDrawer
+          data={data}
+          onClose={() => setAskOpen(false)}
         />
       )}
     </div>

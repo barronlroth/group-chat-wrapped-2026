@@ -15,7 +15,7 @@ interface UseWrappedDataResult {
 export function useWrappedData(): UseWrappedDataResult {
   const [searchParams] = useSearchParams();
   const chatId = searchParams.get('chat') || 'demo';
-  const pipeline = (searchParams.get('pipeline') as PipelineMode) || 'writers-room';
+  const pipeline = (searchParams.get('pipeline') as PipelineMode) || 'single-pass';
 
   const [data, setData] = useState<WrappedPayload | null>(
     chatId === 'demo' ? DEMO_WRAPPED : null,

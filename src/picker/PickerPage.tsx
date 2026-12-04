@@ -31,7 +31,7 @@ export default function PickerPage() {
 
   const [query, setQuery] = useState('');
   const [selectedChatId, setSelectedChatId] = useState<string>(DEMO_CHAT_ITEM.chatId);
-  const [pipeline, setPipeline] = useState<PipelineMode>('writers-room');
+  const [pipeline, setPipeline] = useState<PipelineMode>('single-pass');
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const hasAutoSelectedRealChat = useRef(false);

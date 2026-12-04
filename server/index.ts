@@ -18,6 +18,7 @@ import {
 } from './imessage.js';
 import { computeForensics } from './forensics.js';
 import {
+  askChatWithNeon,
   generateWrappedWithGemini,
   getGeminiKeyStatus,
   readCachedWrapped,
@@ -105,9 +106,9 @@ app.post('/api/chats/:chatId/nicknames', (req, res) => {
 
 app.get('/api/wrapped/:chatId', async (req, res) => {
   const chatId = String(req.params.chatId || '').trim();
-  const rawPipeline = String(req.query.pipeline || 'writers-room');
+  const rawPipeline = String(req.query.pipeline || 'single-pass');
   const pipeline: PipelineMode =
-    rawPipeline === 'single-pass' ? 'single-pass' : 'writers-room';
+    rawPipeline === 'writers-room' ? 'writers-room' : 'single-pass';
   const refresh = req.query.refresh === '1' || req.query.refresh === 'true';
 
   if (chatId === 'demo') {
@@ -165,6 +166,57 @@ app.get('/api/wrapped/:chatId', async (req, res) => {
     console.error(`[api/wrapped/${chatId}] Generation error:`, err);
     res.status(500).json({
       error: err instanceof Error ? err.message : 'Failed to generate Group Chat Wrapped.',
+    });
+  }
+});
+
+app.post('/api/chats/:chatId/ask', async (req, res) => {
+  const chatId = String(req.params.chatId || '').trim();
+  const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
+  const previousInteractionId =
+    typeof req.body?.previousInteractionId === 'string'
+      ? req.body.previousInteractionId.trim()
+      : undefined;
+
+  if (!question) {
+    res.status(400).json({ error: 'Please enter a question.' });
+    return;
+  }
+
+  if (chatId === 'demo') {
+    res.json({
+      answer:
+        'Demo Mode uses a static fixture without a live Gemini session. Select one of your real 2026 group chats to interrogate the full transcript with Gemini 4 Neon!',
+      interactionId: 'demo-session',
+      model: 'demo-fixture',
+      reusedSession: true,
+    });
+    return;
+  }
+
+  const keyStatus = getGeminiKeyStatus();
+  if (!keyStatus.hasKey) {
+    res.status(503).json({
+      error: 'Gemini API key not configured. Set GEMINI_API_KEY or configure gemini-api Keychain.',
+    });
+    return;
+  }
+
+  try {
+    const result = await askChatWithNeon(chatId, question, previousInteractionId, () => {
+      const fda = checkFullDiskAccess();
+      if (!fda.ok) {
+        throw new Error(fda.error || 'Full Disk Access is required to load the transcript.');
+      }
+      const chat = loadChatData2026(chatId);
+      const forensics = computeForensics(chat);
+      return { chat, forensics };
+    });
+    res.json(result);
+  } catch (err) {
+    console.error(`[api/chats/${chatId}/ask] Error:`, err);
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Failed to query Gemini session.',
     });
   }
 });

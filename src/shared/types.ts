@@ -382,6 +382,8 @@ export interface WrappedPayload {
   generatedAt: string;
   pipelineUsed: PipelineMode;
   modelUsed: string;
+  /** Stored Gemini Interactions API ID (enables stateful follow-up Q&A via previous_interaction_id) */
+  interactionId?: string;
   cast: CastMember[];
   slides: WrappedSlide[];
   forensics: ForensicDossier;

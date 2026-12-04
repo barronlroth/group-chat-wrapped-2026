@@ -1937,7 +1937,7 @@ export interface GenerationResult {
 export async function generateWrappedWithGemini(
   chat: LoadedChatData,
   forensics: ForensicComputationResult,
-  pipeline: PipelineMode = 'writers-room',
+  pipeline: PipelineMode = 'single-pass',
 ): Promise<GenerationResult> {
   const startedAt = Date.now();
   const ai = createGenAIClient();
@@ -1971,7 +1971,9 @@ ${transcript}`,
           mime_type: 'application/json',
           schema: DECK_BLUEPRINT_SCHEMA,
         },
-        store: false,
+        // Store the interaction server-side so users can ask follow-up questions
+        // via previous_interaction_id without re-uploading the full 2026 transcript!
+        store: true,
       }),
     ]);
 
@@ -1987,6 +1989,9 @@ ${transcript}`,
       'single-pass',
       `${MODEL_NEON} (single-pass) + ${MODEL_HYDROGEN} (vision)`,
     );
+    if (interaction.id) {
+      payload.interactionId = interaction.id;
+    }
     return { payload, telemetry, latencyMs: Date.now() - startedAt };
   }
 
@@ -2126,4 +2131,132 @@ export function writeCachedWrapped(
   fs.mkdirSync(WRAPPED_CACHE_DIR, { recursive: true });
   const file = getWrappedCachePath(chatId, pipeline);
   fs.writeFileSync(file, JSON.stringify(payload, null, 2), 'utf8');
+}
+
+// ---------------------------------------------------------------------------
+// Stateful Follow-up Q&A Session (Gemini 4 Neon + previous_interaction_id)
+// ---------------------------------------------------------------------------
+
+const ASK_SESSION_CACHE_DIR = path.join(CACHE_DIR, 'sessions');
+
+const ASK_CHAT_SYSTEM_INSTRUCTION = `
+You are the sharp, deadpan forensic analyst who has already read every single 2026 message and stat from this Apple Messages group chat.
+The user is now asking you follow-up questions to pull receipts, check claims, explore inside jokes, or dig deeper into specific people, dates, or topics.
+
+RULES:
+- Ground every answer in the actual 2026 transcript and stats already loaded in this session.
+- Quote verbatim messages with exact sender name and date/time whenever relevant (never fabricate or embellish quotes).
+- Keep answers crisp, readable, well-structured (bullet points or short paragraphs), and funny where earned.
+- Plain English ONLY: never use technical/internal jargon like "z-score", "SQLite", "chat.db", "date_retracted", "TF-IDF", or "Gemini Vision".
+- Never joke about genuine personal trauma (grief, medical emergencies, layoffs, family crises).
+`.trim();
+
+function readStoredSessionId(chatId: string): string | null {
+  const singleCached = readCachedWrapped(chatId, 'single-pass');
+  if (singleCached?.interactionId) return singleCached.interactionId;
+  const sessionFile = path.join(ASK_SESSION_CACHE_DIR, `${safeCacheKey(chatId)}.json`);
+  try {
+    if (fs.existsSync(sessionFile)) {
+      const parsed = JSON.parse(fs.readFileSync(sessionFile, 'utf8')) as {
+        interactionId?: string;
+      };
+      if (parsed.interactionId) return parsed.interactionId;
+    }
+  } catch {
+    // Ignore corrupt session file
+  }
+  return null;
+}
+
+function saveStoredSessionId(chatId: string, interactionId: string): void {
+  fs.mkdirSync(ASK_SESSION_CACHE_DIR, { recursive: true });
+  const sessionFile = path.join(ASK_SESSION_CACHE_DIR, `${safeCacheKey(chatId)}.json`);
+  fs.writeFileSync(
+    sessionFile,
+    JSON.stringify({ chatId, interactionId, updatedAt: new Date().toISOString() }, null, 2),
+    'utf8',
+  );
+}
+
+export interface AskChatResult {
+  answer: string;
+  interactionId: string;
+  model: string;
+  reusedSession: boolean;
+}
+
+export async function askChatWithNeon(
+  chatId: string,
+  question: string,
+  previousInteractionId?: string,
+  chatLoader?: () => { chat: LoadedChatData; forensics: ForensicComputationResult },
+): Promise<AskChatResult> {
+  const ai = createGenAIClient();
+  const prevId = previousInteractionId?.trim() || readStoredSessionId(chatId);
+
+  if (prevId) {
+    const turn = await ai.interactions.create({
+      model: MODEL_NEON,
+      previous_interaction_id: prevId,
+      system_instruction: ASK_CHAT_SYSTEM_INSTRUCTION,
+      input: question,
+      generation_config: {
+        thinking_level: 'medium',
+      },
+      store: true,
+    });
+    const answer = extractInteractionText(turn).trim();
+    const nextId = turn.id || prevId;
+    saveStoredSessionId(chatId, nextId);
+    return {
+      answer,
+      interactionId: nextId,
+      model: MODEL_NEON,
+      reusedSession: true,
+    };
+  }
+
+  // No stored single-pass session yet — ingest the full 2026 transcript once into a stored Neon session!
+  if (!chatLoader) {
+    throw new Error('No stored Gemini session exists yet for this chat.');
+  }
+  const { chat, forensics } = chatLoader();
+  const transcript = buildTranscriptText(chat, forensics);
+  const dossierJson = buildCompactCandidatesSummary(forensics);
+
+  const turn = await ai.interactions.create({
+    model: MODEL_NEON,
+    system_instruction: ASK_CHAT_SYSTEM_INSTRUCTION,
+    input: `GROUP CHAT: "${chat.chatName}" (Year 2026)
+
+=== FORENSIC STATS ===
+${dossierJson}
+
+=== FULL 2026 VERBATIM TRANSCRIPT ===
+${transcript}
+
+=== USER QUESTION ===
+${question}`,
+    generation_config: {
+      thinking_level: 'medium',
+    },
+    store: true,
+  });
+
+  const answer = extractInteractionText(turn).trim();
+  const nextId = turn.id || '';
+  if (nextId) {
+    saveStoredSessionId(chatId, nextId);
+    const singleCached = readCachedWrapped(chatId, 'single-pass');
+    if (singleCached && !singleCached.interactionId) {
+      singleCached.interactionId = nextId;
+      writeCachedWrapped(chatId, 'single-pass', singleCached);
+    }
+  }
+  return {
+    answer,
+    interactionId: nextId,
+    model: MODEL_NEON,
+    reusedSession: false,
+  };
 }
