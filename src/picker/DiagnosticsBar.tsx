@@ -86,7 +86,7 @@ export function DiagnosticsBar({
         ? 'Checking'
         : geminiState === 'ok'
           ? `Gemini · ${formatGeminiKeySource(health?.geminiKeySource)}`
-          : 'API Key Setup';
+          : 'Antigravity / Key';
 
   return (
     <header className="picker-header sticky top-0 z-30 h-14 w-full bg-[#14191F] text-[#F5F2EA] border-b border-[#252E38]">
@@ -594,14 +594,18 @@ function GeminiApiKeyPanel({
                   Gemini · {formatGeminiKeySource(health.geminiKeySource)}
                 </span>
               ) : (
-                <span className="inline-flex items-center rounded-full border border-[#E5C38B] bg-[#FCF1DF] px-2 py-0.5 text-[11px] font-semibold text-[#945103]">
-                  Required for uncached chats
+                <span className="inline-flex items-center rounded-full border border-[#C1D3F6] bg-[#E6EEFC] px-2 py-0.5 text-[11px] font-semibold text-[#1740A6]">
+                  Optional with Antigravity
                 </span>
               )}
             </div>
             <p className="mt-1 text-xs leading-relaxed text-[#48505A]">
-              Choose either path below to connect Gemini 4 Neon. Your key stays strictly on this
-              Mac and never leaves local storage.
+              Using <strong>Antigravity</strong>? No API key needed — ask Antigravity to{' '}
+              <code className="picker-font-mono rounded bg-[#EFEAE0] px-1 py-0.5 text-[11px] text-[#15181C]">
+                unwrap my [Chat Name] group chat
+              </code>{' '}
+              using the bundled skill (<code className="picker-font-mono text-[11px]">.agents/skills/group-chat-unwrapped</code>).
+              Or connect a Gemini API key below for one-click in-browser generation + Ask Chat.
             </p>
           </div>
         </div>

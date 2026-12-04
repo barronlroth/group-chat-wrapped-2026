@@ -1115,19 +1115,19 @@
         <div class="agent-cta">
           <div class="agent-cta-top">
             <div>
-              <div class="agent-badge">Fastest Setup · Agent Onboarding</div>
-              <h2 id="agent-heading">Hand it to Antigravity (or other AI agents)</h2>
+              <div class="agent-badge">Fastest Setup · Zero API Key Required</div>
+              <h2 id="agent-heading">Run it directly in Antigravity (no API key needed)</h2>
               <p class="agent-cta-sub">
-                Skip terminal wrangling. Paste this one prompt into <strong>Antigravity</strong> on
-                your Mac — it follows
-                <a
-                  href="https://github.com/barronlroth/group-chat-wrapped-2026/blob/main/AGENTS.md"
+                Ships with a built-in Antigravity workspace skill
+                (<a
+                  href="https://github.com/barronlroth/group-chat-wrapped-2026/blob/main/.agents/skills/group-chat-unwrapped/SKILL.md"
                   target="_blank"
                   rel="noreferrer"
                   class="mono"
-                  >AGENTS.md</a
-                >
-                end-to-end and gets your group chats live in about a minute.
+                  >group-chat-unwrapped</a
+                >). Paste this prompt into <strong>Antigravity</strong> on your Mac — it runs local
+                forensics, reads your 2026 chat &amp; top photos itself, hydrates verbatim SQLite
+                receipts, and opens the interactive web deck with zero API key setup.
               </p>
             </div>
           </div>
@@ -1135,44 +1135,44 @@
           <div class="prompt-composer">
             <div class="prompt-composer-label">
               <span>Paste directly into Antigravity</span>
-              <span class="mono">AGENTS.md runbook</span>
+              <span class="mono">.agents/skills/group-chat-unwrapped</span>
             </div>
-            <p class="prompt-text mono" id="agent-prompt-text">Clone https://github.com/barronlroth/group-chat-wrapped-2026, follow AGENTS.md to install and start it locally on my Mac, check /api/health to help me grant Full Disk Access and connect my Gemini API key (or detect my gemini-api CLI), and open Group Chat Unwrapped 2026 in my browser.</p>
+            <p class="prompt-text mono" id="agent-prompt-text">Clone https://github.com/barronlroth/group-chat-wrapped-2026, use the bundled group-chat-unwrapped skill (and AGENTS.md) to set it up locally on my Mac, list my 2026 iMessage/WhatsApp group chats, unwrap the one I pick with zero API key required, and open it in my browser.</p>
             <div class="prompt-actions">
               <button type="button" class="btn btn-primary" id="copy-agent-prompt">
                 Copy Prompt for Antigravity
               </button>
               <a
-                href="https://github.com/barronlroth/group-chat-wrapped-2026/blob/main/AGENTS.md"
+                href="https://github.com/barronlroth/group-chat-wrapped-2026/blob/main/.agents/skills/group-chat-unwrapped/SKILL.md"
                 target="_blank"
                 rel="noreferrer"
                 style="font-size: 13.5px; font-weight: 600"
               >
-                Inspect AGENTS.md Runbook →
+                Inspect Antigravity Skill →
               </a>
             </div>
           </div>
 
           <div class="agent-steps">
             <div class="agent-step">
-              <div class="agent-step-num">01 · CHECK</div>
-              <div class="agent-step-title">Verifies Node 22+</div>
-              <div class="agent-step-desc">Uses built-in <span class="mono">node:sqlite</span> with zero native builds.</div>
+              <div class="agent-step-num">01 · LIST</div>
+              <div class="agent-step-title">iMessage &amp; WhatsApp</div>
+              <div class="agent-step-desc">Detects macOS <span class="mono">chat.db</span> and local <span class="mono">wacli.db</span> groups.</div>
             </div>
             <div class="agent-step">
-              <div class="agent-step-num">02 · PERMISSIONS</div>
-              <div class="agent-step-title">Full Disk Access</div>
-              <div class="agent-step-desc">Deep-links the exact macOS pane for your host app.</div>
+              <div class="agent-step-num">02 · PREPARE</div>
+              <div class="agent-step-title">Local Forensics</div>
+              <div class="agent-step-desc">Exports stats, numbered transcript &amp; top photos to <span class="mono">.cache/agent/</span>.</div>
             </div>
             <div class="agent-step">
-              <div class="agent-step-num">03 · AUTH</div>
-              <div class="agent-step-title">Auto-Detects CLI</div>
-              <div class="agent-step-desc">Reads <span class="mono">gemini-api</span> Keychain or guides in-app key paste.</div>
+              <div class="agent-step-num">03 · NO API KEY</div>
+              <div class="agent-step-title">Antigravity Analyzes</div>
+              <div class="agent-step-desc">Reads the full year + inspects candid photos right in your session.</div>
             </div>
             <div class="agent-step">
-              <div class="agent-step-num">04 · PRIVACY</div>
-              <div class="agent-step-title">Read-Only Local</div>
-              <div class="agent-step-desc">Never writes to <span class="mono">chat.db</span> or dumps texts into chat logs.</div>
+              <div class="agent-step-num">04 · HYDRATE</div>
+              <div class="agent-step-title">Verbatim Receipts</div>
+              <div class="agent-step-desc"><span class="mono">agent:hydrate</span> verifies every <span class="mono">msgId</span> against SQLite &amp; opens the UI.</div>
             </div>
           </div>
         </div>
@@ -1280,12 +1280,12 @@
         </div>
       </section>
 
-      <!-- API Key Setup -->
+      <!-- Optional API Key Setup -->
       <section aria-labelledby="auth-heading">
         <div class="section-head">
-          <div class="section-kicker">API Key Setup</div>
-          <h2 id="auth-heading">Two zero-friction ways to connect Gemini</h2>
-          <p>Already use the CLI? You don't need to configure anything.</p>
+          <div class="section-kicker">Optional · Standalone Browser API Mode</div>
+          <h2 id="auth-heading">Prefer one-click generation in the browser?</h2>
+          <p>Not needed if you run through Antigravity's skill. Otherwise, connect a Gemini API key in seconds:</p>
         </div>
 
         <div class="credits-banner">
@@ -1377,7 +1377,14 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>Generate 1 Group Chat Unwrapped</strong></td>
+                <td><strong>Unwrap via Antigravity Skill</strong></td>
+                <td class="cost-figure">$0 API spend</td>
+                <td>
+                  Runs directly inside your Antigravity session with no Gemini API key needed.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Generate 1 Group Chat Unwrapped (API mode)</strong></td>
                 <td class="cost-figure">~$0.40 – $0.70</td>
                 <td>
                   Full 2026 transcript (~15,000 texts / ~45/day) read once on

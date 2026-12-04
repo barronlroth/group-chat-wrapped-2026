@@ -342,7 +342,7 @@ export function buildTranscriptText(
   return kept.join('\n');
 }
 
-const VOICE_AND_GUARDRAILS = `
+export const VOICE_AND_GUARDRAILS = `
 EDITORIAL VOICE & HARD RULES:
 1. COMEDIC VOICE — "Tabloid Headlines + Deadpan Forensic Receipts":
    - Headlines: Punchy, dramatic Bravo / TMZ / New York Post front-page headlines in ALL CAPS (3–8 words).
@@ -674,7 +674,7 @@ const SLIDE_COPY_PROPS = {
   suspenseSetupSubline: { type: 'string' },
 };
 
-const DECK_BLUEPRINT_SCHEMA = {
+export const DECK_BLUEPRINT_SCHEMA = {
   type: 'object',
   properties: {
     opener: {
@@ -1009,7 +1009,7 @@ interface SlideCopyInput {
   suspenseSetupSubline?: string;
 }
 
-interface DeckBlueprint {
+export interface DeckBlueprint {
   opener: { headline: string; subhead: string; seasonSubtitle: string; verdict: string };
   macroChaos: { headline: string; subhead: string; verdict: string };
   castHeadline: string;
@@ -1247,7 +1247,7 @@ function sumMonths(monthlyCounts: { month: string; count: number }[], startMonth
   return total;
 }
 
-function assembleWrappedPayload(
+export function assembleWrappedPayload(
   chat: LoadedChatData,
   forensics: ForensicComputationResult,
   blueprint: DeckBlueprint,
@@ -1989,7 +1989,7 @@ function assembleWrappedPayload(
   };
 }
 
-function buildCompactCandidatesSummary(forensics: ForensicComputationResult): string {
+export function buildCompactCandidatesSummary(forensics: ForensicComputationResult): string {
   const { dossier, candidates } = forensics;
   return JSON.stringify(
     {

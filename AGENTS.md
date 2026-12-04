@@ -2,6 +2,8 @@
 
 Use this runbook when setting up **Group Chat Unwrapped 2026** for a user on macOS (Antigravity or other coding agents).
 
+> **Zero-API-Key Mode (Recommended in Antigravity):** When the user wants to unwrap a group chat without configuring a Gemini API key, load the bundled workspace skill at [`.agents/skills/group-chat-unwrapped/SKILL.md`](./.agents/skills/group-chat-unwrapped/SKILL.md). It uses `npm run agent:list` → `npm run agent:prepare -- <chatId>` → agent transcript/photo analysis → `npm run agent:hydrate -- <chatId>` to write a 100% SQLite-hydrated deck straight to `.cache/wrapped/` for the local web viewer.
+
 ## 1. Setup Runbook (Run in Order)
 
 1. **Verify Node 22+** (`node -v`). Built-in `node:sqlite` requires Node 22 or newer. If missing or older, ask the user before installing Node 22+ via Homebrew or `nvm`.
@@ -18,10 +20,10 @@ Use this runbook when setting up **Group Chat Unwrapped 2026** for a user on mac
      After the user toggles access on and restarts the host app/server, re-check `/api/health` until `hasFullDiskAccess: true`.
    - **`hasWhatsAppAccess` (optional WhatsApp via `wacli`):** Does **not** require Full Disk Access. Reads `~/.wacli/wacli.db` read-only. If the user wants WhatsApp chats and `hasWhatsAppAccess: false`, guide them through `brew install steipete/tap/wacli`, `wacli auth` (QR scan), and `wacli sync --once`.
    - **`hasContactsAccess: false`:** Optional. Unlocks real contact names and macOS Contact photos for both iMessage and WhatsApp phone handles; falls back cleanly to names/phone numbers and initials if denied.
-   - **`hasGeminiKey: false`:** Check if `gemini-api` CLI is installed (`which gemini-api`):
-     - If installed, guide the user to run `gemini-api configure --api-key "YOUR_KEY"` (auto-detected from macOS Keychain or `~/.config/gemini-api/config.yaml`).
-     - Otherwise, direct the user to paste their Gemini API key in the web UI at `http://localhost:4310` (saves to gitignored `.env.local` via `POST /api/settings/api-key`). Remind Google AI Pro ($10/mo) and Ultra ($40–$100/mo) subscribers they can claim free monthly API credits in Google AI Studio: `https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio`.
-   - *Done when:* `/api/health` returns `hasFullDiskAccess: true` and `hasGeminiKey: true` (or the user asks to preview Demo Mode first).
+   - **`hasGeminiKey: false` (optional when using the Antigravity skill):**
+     - **Zero-API-Key path (fastest):** Skip API key setup entirely and follow [`.agents/skills/group-chat-unwrapped/SKILL.md`](./.agents/skills/group-chat-unwrapped/SKILL.md) (`agent:prepare` → author `draft.json` → `agent:hydrate`). Cached decks open in the web UI with zero API key.
+     - **Standalone browser API path:** If the user wants one-click in-browser generation + browser Ask Chat, check `which gemini-api` (`gemini-api configure --api-key "YOUR_KEY"`, auto-detected from macOS Keychain or `~/.config/gemini-api/config.yaml`), or direct them to paste a key in the UI at `http://localhost:4310` (saves to `.env.local`). Remind Google AI Pro ($10/mo) and Ultra ($40–$100/mo) subscribers they can claim free monthly API credits in Google AI Studio: `https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio`.
+   - *Done when:* `/api/health` returns `hasFullDiskAccess: true` or `hasWhatsAppAccess: true` (or the user asks to preview Demo Mode first).
 5. **Open the app in the user's browser:**
    - Main picker (real chats + API key setup): `http://localhost:4310`
    - Zero-setup synthetic demo: `http://localhost:4310/imessage?chat=demo`

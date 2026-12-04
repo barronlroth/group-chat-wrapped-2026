@@ -40,15 +40,17 @@ All raw numbers remain inspectable in the **Receipts & Stats** drawer on the Fin
 
 ---
 
-## Fastest Setup: Use Antigravity (or others)
+## Fastest Setup: Use Antigravity — Zero API Key Needed (or others)
 
-Want zero manual terminal wrangling? Paste this prompt into **Antigravity** (or other coding agents) on your Mac:
+The repo ships with a built-in Antigravity workspace skill ([`.agents/skills/group-chat-unwrapped/SKILL.md`](./.agents/skills/group-chat-unwrapped/SKILL.md)) that lets **Antigravity** read your local forensics, transcript, and top photos directly inside your session, hydrate 100% verbatim receipts from SQLite (`npm run agent:prepare` → `npm run agent:hydrate`), and launch the interactive web deck — **with zero Gemini API key required**.
+
+Paste this prompt into **Antigravity** (or other coding agents) on your Mac:
 
 ```text
-Clone https://github.com/barronlroth/group-chat-wrapped-2026, follow AGENTS.md to install and start it locally on my Mac, check /api/health to help me grant Full Disk Access and connect my Gemini API key (or detect my gemini-api CLI), and open Group Chat Unwrapped 2026 in my browser.
+Clone https://github.com/barronlroth/group-chat-wrapped-2026, use the bundled group-chat-unwrapped skill (and AGENTS.md) to set it up locally on my Mac, list my 2026 iMessage/WhatsApp group chats, unwrap the one I pick with zero API key required, and open it in my browser.
 ```
 
-> **For agents:** Follow the step-by-step setup runbook, `/api/health` checklist, and macOS Full Disk Access deep-link in [`AGENTS.md`](./AGENTS.md).
+> **How it works under the hood:** `npm run agent:list` → `npm run agent:prepare -- <chatId>` (exports deterministic forensics, numbered transcript, schema, and converted top-photo JPEGs to `.cache/agent/`) → Antigravity reads the transcript & inspects the photos directly → `npm run agent:hydrate -- <chatId>` hydrates verbatim SQLite receipts into `.cache/wrapped/` and opens `http://localhost:4310/imessage?chat=<chatId>`. Follow-up questions work right inside your Antigravity thread too!
 
 ---
 
@@ -94,11 +96,11 @@ Pick any 2026 group chat, optionally add names for unresolved phone numbers/emai
 
 ---
 
-## API Key Setup (2 Easy Paths — Free with Google AI Pro / Ultra)
+## Optional: Standalone API Key Setup (for In-Browser Generation & Ask Chat)
 
-> **Have Google AI Pro or Google AI Ultra?** You get free monthly Gemini API credits included with your plan (**$10/mo** on Google AI Pro, **$40–$100/mo** on Google AI Ultra) — follow the [step-by-step guide to claim your credits in Google AI Studio](https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio) and create an API key in [Google AI Studio](https://aistudio.google.com/).
-
-Group Chat Unwrapped supports **two zero-friction ways** to connect your Gemini API key:
+> **Using Antigravity?** Skip this section — the bundled [`group-chat-unwrapped`](./.agents/skills/group-chat-unwrapped/SKILL.md) skill runs end-to-end with **no API key**.
+>
+> **Want one-click generation & Ask Chat directly inside the browser?** Google AI Pro (**$10/mo**) and Google AI Ultra (**$40–$100/mo**) plans include free monthly Gemini API credits — follow the [step-by-step guide to claim your credits in Google AI Studio](https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio) and connect via either path below:
 
 ### Option 1: Use the `gemini-api` CLI (Recommended — Zero Extra Setup)
 If you already use Google's `gemini-api` CLI, you don't need to copy or paste anything into the app:
@@ -124,7 +126,8 @@ Group Chat Unwrapped automatically detects your saved key from **macOS Keychain*
 
 | Action | Typical Cost | Notes |
 | :--- | :--- | :--- |
-| **Generate 1 Group Chat Unwrapped** | **~$0.40 – $0.70** | Full 2026 transcript (~15,000 texts total / ~45 texts/day) read once on `gemini-4-neon` (Single-Pass, medium thinking) + Vision photo curation. Easily covered by free Google AI Pro ($10/mo) or Ultra ($40–$100/mo) monthly API credits. |
+| **Unwrap via Antigravity Skill** | **$0 extra API spend** | Uses your active Antigravity session directly via `agent:prepare` + `agent:hydrate` — no Gemini API key needed. |
+| **Generate 1 Group Chat Unwrapped (API mode)** | **~$0.40 – $0.70** | Full 2026 transcript (~15,000 texts total / ~45 texts/day) read once on `gemini-4-neon` (Single-Pass, medium thinking) + Vision photo curation. Easily covered by free Google AI Pro ($10/mo) or Ultra ($40–$100/mo) monthly API credits. |
 | **Re-watch, switch themes, export 9:16 PNGs** | **$0.00** | Cached locally in `.cache/wrapped/`. Re-opening or exporting cards never hits the API again unless you click Refresh. |
 | **Ask Chat follow-up questions** | **Pennies / question** | Reuses the stored `previous_interaction_id` session with implicit context caching instead of re-uploading the transcript. |
 | **Demo Mode (`Court Time`)** | **$0.00** | Runs 100% offline with synthetic fixture data. |

@@ -40,7 +40,7 @@ export function PrototypeLauncher({
                 ? 'Cached 2026 deck ready'
                 : hasGeminiKey
                   ? 'Generates live on open'
-                  : 'Requires Gemini API key'}
+                  : 'Run in Antigravity or add API key'}
           </span>
         </div>
 

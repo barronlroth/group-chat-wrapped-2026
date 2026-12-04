@@ -10,7 +10,10 @@
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts --prod",
     "wrapped": "npm run build && npm start",
-    "eval": "tsx scripts/eval-pipelines.ts"
+    "eval": "tsx scripts/eval-pipelines.ts",
+    "agent:list": "tsx scripts/agent-wrapped.ts list",
+    "agent:prepare": "tsx scripts/agent-wrapped.ts prepare",
+    "agent:hydrate": "tsx scripts/agent-wrapped.ts hydrate"
   },
   "dependencies": {
     "@google/genai": "^3.5.0",
