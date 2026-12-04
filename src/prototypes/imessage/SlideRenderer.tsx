@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
@@ -236,6 +237,115 @@ function MemberAvatar({
       size={size}
       dark={dark}
     />
+  );
+}
+
+/** Interactive Wildest Stories of 2026 view with Top 3 selector + framed sequential iMessage thread */
+function WildestStoriesView({
+  slide,
+  data,
+}: {
+  slide: Extract<WrappedSlide, { kind: 'wildest-stories' }>;
+  data: WrappedPayload;
+}) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const stories = slide.stories.slice(0, 3);
+  const active = stories[selectedIdx] ?? stories[0];
+
+  if (!active) return null;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <SlideHeading slide={slide} data={data} dark={false} />
+
+      {/* Top 3 Story Selector Pills */}
+      {stories.length > 1 && (
+        <div
+          data-interactive="true"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {stories.map((st, idx) => {
+            const isSelected = idx === selectedIdx;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedIdx(idx);
+                }}
+                className={`rounded-full px-3.5 py-2 text-[13px] font-semibold transition-all cursor-pointer inline-flex items-center gap-2 ${
+                  isSelected
+                    ? 'bg-[#007AFF] text-white'
+                    : 'bg-[#F5F5F7] hover:bg-[#E9E9EB] text-[#111111]'
+                }`}
+              >
+                <span
+                  className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full imsg-tabular ${
+                    isSelected ? 'bg-white/20 text-white' : 'bg-black/8 text-[#525257]'
+                  }`}
+                >
+                  #{st.rank}
+                </span>
+                <span className="truncate max-w-[260px]">{st.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Selected Story Spread: Recap Left + Real Sequential iMessage Thread Right */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-5 flex flex-col gap-4">
+          <div className="rounded-[20px] bg-[#F5F5F7] border border-black/6 p-5 flex flex-col gap-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-full bg-[#007AFF]/12 text-[#007AFF] px-2.5 py-0.5 text-[11.5px] font-bold">
+                {active.rank === 1 ? '#1 Story of the Year' : `Story #${active.rank}`}
+              </span>
+              <span className="text-[12.5px] font-semibold text-[#636366] imsg-tabular">
+                {active.dateLabel}
+              </span>
+            </div>
+
+            <h2 className="text-[22px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111111]">
+              {active.title}
+            </h2>
+
+            <div className="flex items-center gap-2.5">
+              <MemberAvatar data={data} idOrName={active.protagonist} size={32} />
+              <span className="text-[13.5px] font-semibold text-[#3A3A3C]">
+                Featuring {active.protagonist}
+              </span>
+            </div>
+
+            <p className="text-[14.5px] leading-[1.52] text-[#2C2C2E]">{active.recap}</p>
+          </div>
+
+          <CommentaryNote dark={false}>{slide.verdict}</CommentaryNote>
+        </div>
+
+        {/* Framed Sequential Real iMessage Thread */}
+        <div className="lg:col-span-7 rounded-[22px] bg-[#F5F5F7] border border-black/6 p-5 flex flex-col gap-4">
+          <TimestampDivider
+            label={`iMessage · ${active.dateLabel}`}
+            sublabel="Actual thread as it unfolded"
+            dark={false}
+          />
+          <div className="flex flex-col gap-3.5">
+            {active.receipts.slice(0, 4).map((r, rIdx) => (
+              <motion.div
+                key={`${active.id}-${r.id}`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...IMSG_SPRING, delay: rIdx * 0.07 }}
+              >
+                <MessageBubble receipt={r} cast={data.cast} dark={false} compact />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -850,6 +960,9 @@ function renderSlideContent(
           <CommentaryNote dark>{slide.verdict}</CommentaryNote>
         </div>
       );
+
+    case 'wildest-stories':
+      return <WildestStoriesView slide={slide} data={data} />;
 
     /* =====================================================================
      * 10. TOP PHOTOS — MOST-REACTED PHOTOS (Daylight Light, UNCROPPED)

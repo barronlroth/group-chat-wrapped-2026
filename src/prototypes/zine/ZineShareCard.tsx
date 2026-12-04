@@ -616,6 +616,21 @@ function ShareCardBody({ slide, stock }: { slide: WrappedSlide; stock: PaperStoc
         </div>
       );
 
+    case 'wildest-stories':
+      return (
+        <div className="space-y-3">
+          {slide.stories.slice(0, 2).map((st, i) => (
+            <PaperClipping key={st.id} stock={stock} tilt={i === 0 ? -0.7 : 0.7} tape="none" className="p-3.5">
+              <div className="font-zine-forensic text-[11px] opacity-75">
+                #{st.rank} · {st.dateLabel} · {st.protagonist}
+              </div>
+              <div className="mt-1 font-zine-display text-xl uppercase leading-tight">{st.title}</div>
+              <p className="mt-1 font-zine-forensic text-xs leading-snug">{st.recap}</p>
+            </PaperClipping>
+          ))}
+        </div>
+      );
+
     case 'running-gags':
       return (
         <div className="space-y-3">

@@ -271,6 +271,21 @@ export interface YapVsGhostSlide extends SlideBase {
   };
 }
 
+export interface WildestStoryItem {
+  id: string;
+  rank: number;
+  title: string;
+  dateLabel: string;
+  protagonist: string;
+  recap: string;
+  receipts: HydratedReceipt[];
+}
+
+export interface WildestStoriesSlide extends SlideBase {
+  kind: 'wildest-stories';
+  stories: WildestStoryItem[];
+}
+
 export interface LeftOnCricketsSlide extends SlideBase {
   kind: 'left-on-crickets';
   receipts: (HydratedReceipt & {
@@ -299,7 +314,8 @@ export type WrappedSlide =
   | DirtyDeleterSlide
   | OneWordMerchantSlide
   | YapVsGhostSlide
-  | LeftOnCricketsSlide;
+  | LeftOnCricketsSlide
+  | WildestStoriesSlide;
 
 export type SlideKind = WrappedSlide['kind'];
 

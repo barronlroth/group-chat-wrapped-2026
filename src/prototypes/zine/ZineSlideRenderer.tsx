@@ -1063,6 +1063,32 @@ function SlideBody({
       );
     }
 
+    case 'wildest-stories': {
+      return (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          {slide.stories.slice(0, 3).map((st, idx) => (
+            <PaperClipping
+              key={st.id}
+              stock={stock}
+              tilt={idx === 0 ? -1.1 : idx === 1 ? 0.9 : -0.7}
+              tape="top-center"
+              className="flex flex-col gap-3 p-4"
+            >
+              <div className="flex items-center justify-between font-zine-forensic text-xs opacity-75">
+                <span>#{st.rank} · {st.protagonist}</span>
+                <span>{st.dateLabel}</span>
+              </div>
+              <div className="font-zine-display text-2xl uppercase leading-tight">{st.title}</div>
+              <p className="font-zine-forensic text-xs leading-relaxed">{st.recap}</p>
+              {st.receipts[0] && (
+                <ReceiptSlip receipt={st.receipts[0]} stock={stock} compact />
+              )}
+            </PaperClipping>
+          ))}
+        </div>
+      );
+    }
+
     case 'running-gags': {
       return (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

@@ -140,6 +140,12 @@ export function getSlideHeaderCopy(
         editorialSubtitle: slide.headline,
         contextLine: cleanSubhead(slide.subhead),
       };
+    case 'wildest-stories':
+      return {
+        categoryTitle: `Wildest Stories of ${data.year}`,
+        editorialSubtitle: slide.headline,
+        contextLine: cleanSubhead(slide.subhead),
+      };
     case 'top-photos':
       return {
         categoryTitle: 'Most-Reacted Photos',

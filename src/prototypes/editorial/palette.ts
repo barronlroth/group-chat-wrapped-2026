@@ -210,6 +210,7 @@ const SLIDE_PALETTE_MAP: Record<SlideKind, EditorialPalette> = {
   'tapback-politics': PALETTES.magenta,
   'secret-one-on-one': PALETTES.cobalt,
   'zero-context': PALETTES.bone,
+  'wildest-stories': PALETTES.marigold,
   'top-photos': PALETTES.bone,
   'chat-eras': PALETTES.pine,
   'running-gags': PALETTES.chartreuse,

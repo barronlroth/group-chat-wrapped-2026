@@ -45,6 +45,7 @@ const DYNAMIC_SLIDE_KINDS = [
   'yap-vs-ghost',
   'left-on-crickets',
   'zero-context',
+  'wildest-stories',
   'top-photos',
   'running-gags',
   'chat-eras',
@@ -759,6 +760,33 @@ const DECK_BLUEPRINT_SCHEMA = {
       },
       required: ['headline', 'subhead', 'verdict', 'exhibits'],
     },
+    wildestStories: {
+      type: 'object',
+      properties: {
+        ...SLIDE_COPY_PROPS,
+        stories: {
+          type: 'array',
+          description:
+            'Top 2 to 3 funniest or most insane REAL-LIFE stories that actually happened to members of this group chat in 2026 (NOT news, Twitter posts, or podcasts). Ranked #1 (Story of the Year) to #3.',
+          items: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              dateLabel: { type: 'string' },
+              protagonist: { type: 'string' },
+              recap: { type: 'string' },
+              receiptMsgIds: {
+                type: 'array',
+                items: { type: 'integer' },
+                description: '2 to 4 sequential verbatim msgIds showing the bombshell/setup and the group immediate reaction',
+              },
+            },
+            required: ['title', 'dateLabel', 'protagonist', 'recap', 'receiptMsgIds'],
+          },
+        },
+      },
+      required: ['headline', 'subhead', 'verdict', 'stories'],
+    },
     topPhotos: {
       type: 'object',
       properties: { ...SLIDE_COPY_PROPS },
@@ -937,6 +965,15 @@ interface DeckBlueprint {
   secretOneOnOne?: SlideCopyInput & { receiptMsgIds?: number[] };
   zeroContext?: SlideCopyInput & {
     exhibits: Array<{ msgId: number; exhibitLabel: string; forensicNote: string }>;
+  };
+  wildestStories?: SlideCopyInput & {
+    stories: Array<{
+      title: string;
+      dateLabel: string;
+      protagonist: string;
+      recap: string;
+      receiptMsgIds: number[];
+    }>;
   };
   topPhotos?: SlideCopyInput;
   chatEras?: SlideCopyInput & {
@@ -1473,6 +1510,43 @@ function assembleWrappedPayload(
         break;
       }
 
+      case 'wildest-stories': {
+        const b = blueprint.wildestStories;
+        if (!b?.stories?.length) break;
+        const hydratedStories = [];
+        for (let i = 0; i < b.stories.length && hydratedStories.length < 3; i++) {
+          const st = b.stories[i];
+          const receipts = (st.receiptMsgIds ?? [])
+            .map((id) => hydrateReceipt(id, `rcpt-story-${i}-${id}`, chat, telemetry))
+            .filter((r): r is HydratedReceipt => Boolean(r))
+            .sort((a, b2) => a.msgId - b2.msgId)
+            .slice(0, 4);
+          if (receipts.length === 0) continue;
+          hydratedStories.push({
+            id: `story-${i + 1}`,
+            rank: hydratedStories.length + 1,
+            title: st.title.trim(),
+            dateLabel: st.dateLabel.trim(),
+            protagonist: st.protagonist.trim(),
+            recap: st.recap.trim(),
+            receipts,
+          });
+        }
+        if (hydratedStories.length === 0) break;
+        slides.push({
+          id: 'slide-wildest-stories',
+          kind: 'wildest-stories',
+          durationSec: 12,
+          headline: b.headline,
+          subhead: b.subhead,
+          verdict: b.verdict,
+          suspense: buildSuspense(b, suspenseBudget),
+          stories: hydratedStories,
+        });
+        addedDynamicKinds.add(kind);
+        break;
+      }
+
       case 'top-photos': {
         if (curatedPhotos.length === 0) break;
         const b = blueprint.topPhotos;
@@ -1953,7 +2027,8 @@ export async function generateWrappedWithGemini(
 
 You are the Head Writer & Forensic Editor for "Group Chat Wrapped 2026".
 You will receive the complete 2026 ForensicDossier JSON and the full verbatim 2026 iMessage transcript.
-Evaluate the 16 dynamic candidate slide modules and select ONLY the strongest 6 to 8 dynamic slides where this specific chat has undeniable, hilarious receipts. Never force a weak slide.
+Evaluate the 17 dynamic candidate slide modules and select ONLY the strongest 6 to 8 dynamic slides where this specific chat has undeniable, hilarious receipts. Never force a weak slide.
+WILDEST STORIES PRIORITY RULE: ALWAYS include "wildest-stories" whenever the 2026 transcript contains 2 to 3 genuinely wild, funny, or insane REAL-LIFE stories that actually happened to members of this chat (travel disasters, night-out chaos, absurd encounters, dating/sports mishaps, weird coincidences, funny injuries/accidents, outrageous purchases) — even if the story was only 15 to 40 messages on an ordinary day! STRICT FILTER: ONLY real-life stories someone in the chat actually lived or told about themselves/friends (NEVER reacting to news headlines, Twitter posts, or podcasts, and NEVER genuine personal tragedy/trauma). For each story, write a crisp 2-sentence deadpan recap and cite 2 to 4 sequential verbatim msgIds (setup/bombshell -> twist -> immediate group reaction).
 Put suspenseSetupLine + suspenseSetupSubline on 3 to 4 of your punchiest reveal slides (leave blank on the rest).
 Populate the matching JSON fields for every slide in selectedDynamicSlides, plus opener, macroChaos, cast (every member in dossier.members), and diagnosis.`,
         input: `GROUP CHAT: "${chat.chatName}" (Year 2026)

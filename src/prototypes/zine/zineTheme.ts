@@ -118,6 +118,7 @@ const SLIDE_STOCK_MAP: Record<SlideKind, PaperStockId> = {
   'delusion-index': 'manila',
   'secret-one-on-one': 'cobalt',
   'zero-context': 'carbon',
+  'wildest-stories': 'manila',
   'running-gags': 'newsprint',
   'three-am-demon': 'carbon',
   'one-word-merchant': 'newsprint',
@@ -145,6 +146,7 @@ const SLIDE_STAMP_MAP: Record<SlideKind, string> = {
   'delusion-index': 'NEVER HAPPENED',
   'secret-one-on-one': 'WIRETAPPED',
   'zero-context': 'EXPLAIN THIS',
+  'wildest-stories': 'TRUE STORY',
   'running-gags': 'OVERUSED',
   'three-am-demon': 'GO TO SLEEP',
   'one-word-merchant': 'LOW EFFORT',
@@ -211,6 +213,13 @@ export function getSlideBlurrableItems(slide: WrappedSlide): BlurrableItem[] {
     case 'left-on-crickets':
       for (const r of slide.receipts) {
         items.push({ id: r.id, label: `${r.senderName} (${r.displayTime})`, preview: r.text });
+      }
+      break;
+    case 'wildest-stories':
+      for (const st of slide.stories) {
+        for (const r of st.receipts) {
+          items.push({ id: r.id, label: `${st.title} — ${r.senderName}`, preview: r.text });
+        }
       }
       break;
     case 'top-photos':

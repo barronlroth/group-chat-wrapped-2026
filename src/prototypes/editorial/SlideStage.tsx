@@ -858,6 +858,33 @@ function SlideBody({
         </>
       );
 
+    case 'wildest-stories':
+      return (
+        <>
+          <SlideHeader headline={slide.headline} subhead={slide.subhead} palette={palette} compact />
+          <div className="my-auto grid grid-cols-1 gap-4 md:grid-cols-3">
+            {slide.stories.slice(0, 3).map((st) => (
+              <div
+                key={st.id}
+                className="flex flex-col gap-3 rounded-2xl p-4"
+                style={{ backgroundColor: palette.surface, color: palette.surfaceFg }}
+              >
+                <div className="flex items-center justify-between text-xs font-bold uppercase opacity-75">
+                  <span>#{st.rank} · {st.protagonist}</span>
+                  <span>{st.dateLabel}</span>
+                </div>
+                <div className="text-lg font-extrabold leading-tight">{st.title}</div>
+                <p className="text-sm leading-snug opacity-90">{st.recap}</p>
+                {st.receipts[0] && (
+                  <EditorialReceiptBlock receipt={st.receipts[0]} palette={palette} />
+                )}
+              </div>
+            ))}
+          </div>
+          <SlideVerdictBar verdict={slide.verdict} palette={palette} />
+        </>
+      );
+
     case 'top-photos':
       return (
         <>

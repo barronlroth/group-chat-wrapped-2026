@@ -515,6 +515,25 @@ function CardSlideBody({
         </div>
       );
 
+    case 'wildest-stories':
+      return (
+        <div className="flex flex-col gap-3">
+          {slide.stories.slice(0, 2).map((st) => (
+            <div
+              key={st.id}
+              className="rounded-xl p-3.5"
+              style={{ backgroundColor: palette.surface, color: palette.surfaceFg }}
+            >
+              <div className="text-[11px] font-bold uppercase opacity-75">
+                #{st.rank} · {st.dateLabel} · {st.protagonist}
+              </div>
+              <div className="mt-1 text-base font-extrabold leading-tight">{st.title}</div>
+              <p className="mt-1 text-xs leading-snug opacity-90">{st.recap}</p>
+            </div>
+          ))}
+        </div>
+      );
+
     case 'top-photos':
       return (
         <div className="flex flex-col gap-3">
