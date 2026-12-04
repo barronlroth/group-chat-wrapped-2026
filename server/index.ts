@@ -236,7 +236,7 @@ app.get('/api/media/:attachmentId', (req, res) => {
     }
     res.setHeader('Content-Type', media.contentType);
     res.setHeader('Cache-Control', 'private, max-age=86400');
-    res.sendFile(path.resolve(media.filePath));
+    res.sendFile(path.resolve(media.filePath), { dotfiles: 'allow' });
   } catch (err) {
     res.status(404).json({
       error: err instanceof Error ? err.message : 'Unable to serve attachment',
