@@ -1,5 +1,7 @@
 # Group Chat Unwrapped 2026
 
+**[Live Showcase & Agent Setup Page →](https://www.barronroth.com/group-chat-wrapped-2026/)**
+
 Turn a full year of your macOS iMessage group chat into a season finale you can click through, interrogate with follow-up questions, and paste straight back into the chat as **1080×1920 (9:16)** PNG cards.
 
 Runs 100% locally on your Mac. Reads `~/Library/Messages/chat.db` and macOS Contacts strictly **read-only**, computes deterministic 2026 forensics locally, reads the full transcript once on **Gemini 4 Neon** (Single-Pass, medium thinking), and hydrates every quoted receipt verbatim by `msg_id` from SQLite so nothing is ever fabricated.
