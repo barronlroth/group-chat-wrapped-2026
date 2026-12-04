@@ -3,11 +3,15 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowUpRight,
+  Check,
   CheckCircle2,
+  Copy,
   FlaskConical,
   MessageSquare,
+  RefreshCw,
   Search,
   SlidersHorizontal,
+  Terminal,
   X,
 } from 'lucide-react';
 import type { ChatListItem, HealthStatus, PipelineMode } from '../shared/types';
@@ -30,6 +34,10 @@ export default function PickerPage() {
   const [checking, setChecking] = useState(false);
 
   const [query, setQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'imessage' | 'whatsapp'>('all');
+  const [syncingWa, setSyncingWa] = useState(false);
+  const [waSyncNotice, setWaSyncNotice] = useState<string | null>(null);
+  const [copiedWacliCmd, setCopiedWacliCmd] = useState(false);
   const [selectedChatId, setSelectedChatId] = useState<string>(DEMO_CHAT_ITEM.chatId);
   const [pipeline, setPipeline] = useState<PipelineMode>('single-pass');
   const [apiKeyOpen, setApiKeyOpen] = useState(false);
@@ -53,7 +61,7 @@ export default function PickerPage() {
       setHealth(healthData);
       setServerOffline(false);
 
-      if (healthData.hasFullDiskAccess) {
+      if (healthData.hasFullDiskAccess || healthData.hasWhatsAppAccess) {
         const chatsRes = await fetch('/api/chats');
         if (chatsRes.ok) {
           const raw = await chatsRes.json();
@@ -109,10 +117,22 @@ export default function PickerPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const sourceCounts = useMemo(() => {
+    let imessage = 0;
+    let whatsapp = 0;
+    for (const c of chats) {
+      if (c.source === 'whatsapp') whatsapp++;
+      else imessage++;
+    }
+    return { all: chats.length, imessage, whatsapp };
+  }, [chats]);
+
   const filteredChats = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return chats;
     return chats.filter((chat) => {
+      const chatSource = chat.source === 'whatsapp' ? 'whatsapp' : 'imessage';
+      if (sourceFilter !== 'all' && chatSource !== sourceFilter) return false;
+      if (!needle) return true;
       if (chat.displayName.toLowerCase().includes(needle)) return true;
       return chat.participants.some(
         (p) =>
@@ -120,7 +140,37 @@ export default function PickerPage() {
           p.handleId.toLowerCase().includes(needle),
       );
     });
-  }, [chats, query]);
+  }, [chats, query, sourceFilter]);
+
+  const handleSyncWhatsApp = useCallback(async () => {
+    setSyncingWa(true);
+    setWaSyncNotice(null);
+    try {
+      const res = await fetch('/api/whatsapp/sync', { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body.error || `WhatsApp sync failed (${res.status})`);
+      }
+      setWaSyncNotice('WhatsApp synced');
+      await loadWorkspace(true);
+      setTimeout(() => setWaSyncNotice(null), 3000);
+    } catch (err) {
+      setWaSyncNotice(err instanceof Error ? err.message : 'Sync failed');
+    } finally {
+      setSyncingWa(false);
+    }
+  }, [loadWorkspace]);
+
+  const handleCopyWacliSetup = async () => {
+    const cmd = 'brew install steipete/tap/wacli && wacli auth && wacli sync --once';
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedWacliCmd(true);
+      setTimeout(() => setCopiedWacliCmd(false), 2000);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
 
   const maxMessageVolume = useMemo(() => {
     if (chats.length === 0) return DEMO_CHAT_ITEM.messageCount2026;
@@ -269,57 +319,136 @@ export default function PickerPage() {
 
             {/* 2026 Group Chat Index */}
             <section
-              aria-label="2026 Apple Messages group chats"
+              aria-label="2026 group chats"
               className="rounded-xl border border-[#DCD5C7] bg-[#FCFBF7] overflow-hidden"
             >
-              {/* Index Header + Search Toolbar */}
-              <div className="flex flex-col gap-3 border-b border-[#DCD5C7] bg-[#F8F5EE] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-baseline gap-2.5 min-w-0">
-                  <h2 className="picker-font-display text-base font-semibold text-[#15181C]">
-                    2026 Group Chats
-                  </h2>
-                  <span className="picker-font-mono picker-tabular text-xs text-[#58606B]">
-                    {loading
-                      ? 'Scanning chat.db...'
-                      : `${filteredChats.length}${
-                          query.trim() ? ` of ${chats.length}` : ''
-                        } ${filteredChats.length === 1 ? 'chat' : 'chats'}`}
-                  </span>
+              {/* Index Header + Source Filter + Search Toolbar */}
+              <div className="flex flex-col gap-3 border-b border-[#DCD5C7] bg-[#F8F5EE] px-4 py-3.5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <h2 className="picker-font-display text-base font-semibold text-[#15181C]">
+                      2026 Group Chats
+                    </h2>
+                    <span className="picker-font-mono picker-tabular text-xs text-[#58606B]">
+                      {loading
+                        ? 'Scanning local stores...'
+                        : `${filteredChats.length}${
+                            query.trim() || sourceFilter !== 'all' ? ` of ${chats.length}` : ''
+                          } ${filteredChats.length === 1 ? 'chat' : 'chats'}`}
+                    </span>
+                  </div>
+
+                  <div className="relative w-full sm:w-72">
+                    <Search
+                      className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#58606B]"
+                      strokeWidth={1.75}
+                    />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          setQuery('');
+                          searchInputRef.current?.blur();
+                        }
+                      }}
+                      placeholder="Filter by chat or participant..."
+                      aria-label="Filter 2026 group chats by chat name or participant"
+                      className="h-8 w-full rounded-lg border border-[#CFC8B9] bg-[#FCFBF7] pl-8 pr-8 text-xs text-[#15181C] placeholder:text-[#6B727C] focus:border-[#1847C4]"
+                    />
+                    {query ? (
+                      <button
+                        type="button"
+                        onClick={() => setQuery('')}
+                        aria-label="Clear search"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#58606B] hover:text-[#15181C] cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                    ) : (
+                      <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[#DCD5C7] bg-[#F3EFE6] px-1 text-[10px] picker-font-mono text-[#58606B]">
+                        /
+                      </kbd>
+                    )}
+                  </div>
                 </div>
 
-                <div className="relative w-full sm:w-72">
-                  <Search
-                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#58606B]"
-                    strokeWidth={1.75}
-                  />
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        setQuery('');
-                        searchInputRef.current?.blur();
-                      }
-                    }}
-                    placeholder="Filter by chat or participant..."
-                    aria-label="Filter 2026 group chats by chat name or participant"
-                    className="h-8 w-full rounded-lg border border-[#CFC8B9] bg-[#FCFBF7] pl-8 pr-8 text-xs text-[#15181C] placeholder:text-[#6B727C] focus:border-[#1847C4]"
-                  />
-                  {query ? (
-                    <button
-                      type="button"
-                      onClick={() => setQuery('')}
-                      aria-label="Clear search"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#58606B] hover:text-[#15181C] cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </button>
-                  ) : (
-                    <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[#DCD5C7] bg-[#F3EFE6] px-1 text-[10px] picker-font-mono text-[#58606B]">
-                      /
-                    </kbd>
+                {/* Source Filter Pills + Optional WhatsApp Sync */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    role="tablist"
+                    aria-label="Filter group chats by messaging platform"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCD5C7] bg-[#EFEAE0] p-0.5"
+                  >
+                    {(
+                      [
+                        { id: 'all', label: 'All', count: sourceCounts.all },
+                        { id: 'imessage', label: 'iMessage', count: sourceCounts.imessage },
+                        { id: 'whatsapp', label: 'WhatsApp', count: sourceCounts.whatsapp },
+                      ] as const
+                    ).map((tab) => {
+                      const active = sourceFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setSourceFilter(tab.id)}
+                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#FCFBF7] text-[#15181C] shadow-xs'
+                              : 'text-[#48505A] hover:text-[#15181C]'
+                          }`}
+                        >
+                          {tab.id === 'whatsapp' && (
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                health?.hasWhatsAppAccess ? 'bg-[#16A34A]' : 'bg-[#9AA3AE]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          )}
+                          {tab.id === 'imessage' && (
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                health?.hasFullDiskAccess ? 'bg-[#1847C4]' : 'bg-[#9AA3AE]'
+                              }`}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{tab.label}</span>
+                          <span className="picker-font-mono picker-tabular text-[10.5px] text-[#58606B]">
+                            {tab.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {health?.hasWhatsAppAccess && health.wacliCliInstalled && (
+                    <div className="flex items-center gap-2">
+                      {waSyncNotice && (
+                        <span className="text-[11px] font-medium text-[#13683F]">
+                          {waSyncNotice}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleSyncWhatsApp()}
+                        disabled={syncingWa}
+                        className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#B2DEC7] bg-[#E8F6EE] px-2.5 text-[11.5px] font-medium text-[#13683F] hover:bg-[#DCF0E5] disabled:opacity-60 cursor-pointer transition-colors"
+                        title="Run wacli sync --once to pull latest WhatsApp messages"
+                      >
+                        <RefreshCw
+                          className={`h-3 w-3 ${syncingWa ? 'animate-spin' : ''}`}
+                          strokeWidth={2}
+                        />
+                        <span>{syncingWa ? 'Syncing WhatsApp...' : 'Sync WhatsApp'}</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -377,7 +506,44 @@ export default function PickerPage() {
                         Clear filter
                       </button>
                     </>
-                  ) : serverOffline || (health && !health.hasFullDiskAccess) ? (
+                  ) : sourceFilter === 'whatsapp' && !health?.hasWhatsAppAccess ? (
+                    <>
+                      <p className="mt-3 picker-font-display text-sm font-semibold text-[#15181C]">
+                        Connect WhatsApp via <code className="picker-font-mono">wacli</code>
+                      </p>
+                      <p className="mt-1 mx-auto max-w-md text-xs leading-relaxed text-[#58606B]">
+                        Reads your local <code className="picker-font-mono">~/.wacli/wacli.db</code>{' '}
+                        store read-only (no macOS Full Disk Access needed). Run once in your
+                        terminal, then click Re-check:
+                      </p>
+                      <div className="mt-3 mx-auto flex max-w-lg items-center justify-between gap-2 rounded-lg border border-[#DCD5C7] bg-[#F3EFE6] px-3 py-2 text-left">
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Terminal className="h-3.5 w-3.5 shrink-0 text-[#58606B]" strokeWidth={1.75} />
+                          <code className="picker-font-mono text-[11px] text-[#15181C] truncate">
+                            brew install steipete/tap/wacli &amp;&amp; wacli auth &amp;&amp; wacli sync --once
+                          </code>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyWacliSetup()}
+                          className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-[#3A424D] hover:bg-[#E5DFD2] cursor-pointer"
+                        >
+                          {copiedWacliCmd ? (
+                            <>
+                              <Check className="h-3 w-3 text-[#13683F]" strokeWidth={2} />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" strokeWidth={1.75} />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </>
+                  ) : serverOffline ||
+                    (health && !health.hasFullDiskAccess && !health.hasWhatsAppAccess) ? (
                     <>
                       <p className="mt-3 picker-font-display text-sm font-semibold text-[#15181C]">
                         Waiting for local Messages access
@@ -450,6 +616,18 @@ export default function PickerPage() {
                               >
                                 {chat.displayName}
                               </span>
+
+                              {chat.source === 'whatsapp' ? (
+                                <span className="inline-flex items-center rounded-full bg-[#E4F3EB] border border-[#B2DEC7] px-2 py-0.5 text-[10.5px] font-semibold text-[#13683F]">
+                                  WhatsApp
+                                </span>
+                              ) : (
+                                sourceCounts.whatsapp > 0 && (
+                                  <span className="inline-flex items-center rounded-full bg-[#E8EFFD] border border-[#C1D3F6] px-2 py-0.5 text-[10.5px] font-semibold text-[#1740A6]">
+                                    iMessage
+                                  </span>
+                                )
+                              )}
 
                               {chat.hasCachedWrapped && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#E4F3EB] border border-[#B2DEC7] px-2 py-0.5 text-[10.5px] font-semibold text-[#13683F]">

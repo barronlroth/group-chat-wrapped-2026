@@ -16,6 +16,15 @@ import {
   listGroupChats2026,
   loadChatData2026,
 } from './imessage.js';
+import {
+  checkWhatsAppAccess,
+  getWhatsAppAttachmentFileById,
+  isWhatsAppAttachmentId,
+  isWhatsAppChatId,
+  listWhatsAppGroupChats2026,
+  loadWhatsAppChatData2026,
+  syncWhatsAppOnce,
+} from './whatsapp.js';
 import { computeForensics } from './forensics.js';
 import {
   askChatWithNeon,
@@ -36,12 +45,13 @@ app.use(express.json({ limit: '1mb' }));
 // Deduplicate concurrent Wrapped generations for the same chat + pipeline
 const inFlightGenerations = new Map<string, Promise<WrappedPayload>>();
 
-app.get('/api/health', (_req, res) => {
+function buildHealthStatus(forceRefreshKey = false): HealthStatus {
   const fda = checkFullDiskAccess();
   const hasContactsAccess = checkContactsAccess();
-  const gemini = getGeminiKeyStatus();
+  const gemini = getGeminiKeyStatus(forceRefreshKey);
+  const wa = checkWhatsAppAccess();
 
-  const status: HealthStatus = {
+  return {
     ok: true,
     hasFullDiskAccess: fda.ok,
     hasContactsAccess,
@@ -49,9 +59,16 @@ app.get('/api/health', (_req, res) => {
     geminiKeySource: gemini.source,
     chatDbPath: fda.chatDbPath,
     error: fda.error,
+    hasWhatsAppAccess: wa.ok,
+    wacliCliInstalled: wa.cliInstalled,
+    wacliDbPath: wa.dbPath,
+    whatsAppGroupCount2026: wa.groupCount2026,
+    whatsAppError: wa.error,
   };
+}
 
-  res.json(status);
+app.get('/api/health', (_req, res) => {
+  res.json(buildHealthStatus(false));
 });
 
 app.post('/api/settings/api-key', (req, res) => {
@@ -63,21 +80,7 @@ app.post('/api/settings/api-key', (req, res) => {
 
   try {
     saveLocalApiKey(apiKey);
-    const fda = checkFullDiskAccess();
-    const hasContactsAccess = checkContactsAccess();
-    const gemini = getGeminiKeyStatus(true);
-
-    const status: HealthStatus = {
-      ok: true,
-      hasFullDiskAccess: fda.ok,
-      hasContactsAccess,
-      hasGeminiKey: gemini.hasKey,
-      geminiKeySource: gemini.source,
-      chatDbPath: fda.chatDbPath,
-      error: fda.error,
-    };
-
-    res.json(status);
+    res.json(buildHealthStatus(true));
   } catch (err) {
     res.status(400).json({
       error: err instanceof Error ? err.message : 'Failed to save Gemini API key.',
@@ -85,20 +88,46 @@ app.post('/api/settings/api-key', (req, res) => {
   }
 });
 
-app.get('/api/chats', (_req, res) => {
-  const fda = checkFullDiskAccess();
-  if (!fda.ok) {
-    res.json([]);
-    return;
+app.get('/api/chats', (req, res) => {
+  const rawSource = String(req.query.source || 'all').toLowerCase();
+  const includeImessage = rawSource === 'all' || rawSource === 'imessage';
+  const includeWhatsApp = rawSource === 'all' || rawSource === 'whatsapp';
+
+  const combined = [];
+
+  if (includeImessage) {
+    const fda = checkFullDiskAccess();
+    if (fda.ok) {
+      try {
+        combined.push(...listGroupChats2026());
+      } catch (err) {
+        console.error('[api/chats] Error listing iMessage group chats:', err);
+      }
+    }
   }
 
+  if (includeWhatsApp) {
+    const wa = checkWhatsAppAccess();
+    if (wa.ok) {
+      try {
+        combined.push(...listWhatsAppGroupChats2026());
+      } catch (err) {
+        console.error('[api/chats] Error listing WhatsApp group chats:', err);
+      }
+    }
+  }
+
+  combined.sort((a, b) => b.messageCount2026 - a.messageCount2026);
+  res.json(combined);
+});
+
+app.post('/api/whatsapp/sync', async (_req, res) => {
   try {
-    const chats = listGroupChats2026();
-    res.json(chats);
+    const result = await syncWhatsAppOnce();
+    res.json({ ...result, health: buildHealthStatus(false) });
   } catch (err) {
-    console.error('[api/chats] Error listing group chats:', err);
     res.status(500).json({
-      error: err instanceof Error ? err.message : 'Failed to list 2026 iMessage group chats.',
+      error: err instanceof Error ? err.message : 'Failed to sync WhatsApp via wacli.',
     });
   }
 });
@@ -148,12 +177,23 @@ app.get('/api/wrapped/:chatId', async (req, res) => {
     return;
   }
 
-  const fda = checkFullDiskAccess();
-  if (!fda.ok) {
-    res.status(403).json({
-      error: fda.error || 'Full Disk Access is required to read ~/Library/Messages/chat.db.',
-    });
-    return;
+  const isWa = isWhatsAppChatId(chatId);
+  if (isWa) {
+    const wa = checkWhatsAppAccess();
+    if (!wa.ok) {
+      res.status(403).json({
+        error: wa.error || 'WhatsApp wacli store not found. Run "wacli auth" and "wacli sync --once".',
+      });
+      return;
+    }
+  } else {
+    const fda = checkFullDiskAccess();
+    if (!fda.ok) {
+      res.status(403).json({
+        error: fda.error || 'Full Disk Access is required to read ~/Library/Messages/chat.db.',
+      });
+      return;
+    }
   }
 
   if (!refresh) {
@@ -177,7 +217,7 @@ app.get('/api/wrapped/:chatId', async (req, res) => {
   let promise = inFlightGenerations.get(flightKey);
   if (!promise) {
     promise = (async () => {
-      const chatData = loadChatData2026(chatId);
+      const chatData = isWa ? loadWhatsAppChatData2026(chatId) : loadChatData2026(chatId);
       if (chatData.messages.length === 0) {
         throw new Error(`No 2026 messages found in chat "${chatData.chatName}".`);
       }
@@ -236,6 +276,15 @@ app.post('/api/chats/:chatId/ask', async (req, res) => {
 
   try {
     const result = await askChatWithNeon(chatId, question, previousInteractionId, () => {
+      if (isWhatsAppChatId(chatId)) {
+        const wa = checkWhatsAppAccess();
+        if (!wa.ok) {
+          throw new Error(wa.error || 'WhatsApp wacli store is unavailable.');
+        }
+        const chat = loadWhatsAppChatData2026(chatId);
+        const forensics = computeForensics(chat);
+        return { chat, forensics };
+      }
       const fda = checkFullDiskAccess();
       if (!fda.ok) {
         throw new Error(fda.error || 'Full Disk Access is required to load the transcript.');
@@ -261,7 +310,9 @@ app.get('/api/media/:attachmentId', (req, res) => {
   }
 
   try {
-    const media = getAttachmentFileById(attachmentId);
+    const media = isWhatsAppAttachmentId(attachmentId)
+      ? getWhatsAppAttachmentFileById(attachmentId)
+      : getAttachmentFileById(attachmentId);
     if (!media) {
       res.status(404).json({ error: 'Attachment not found' });
       return;
@@ -313,14 +364,15 @@ if (IS_PROD) {
 
 app.listen(PORT, () => {
   const fda = checkFullDiskAccess();
+  const wa = checkWhatsAppAccess();
   const gemini = getGeminiKeyStatus();
   console.log(
     `[server] Group Chat Wrapped 2026 API listening on http://localhost:${PORT}` +
       `${IS_PROD ? ' (production mode)' : ''}`,
   );
   console.log(
-    `[server] Full Disk Access: ${fda.ok ? 'GRANTED' : 'MISSING'} | Gemini Key: ${
-      gemini.hasKey ? gemini.source : 'MISSING'
-    }`,
+    `[server] iMessage FDA: ${fda.ok ? 'GRANTED' : 'MISSING'} | WhatsApp (wacli): ${
+      wa.ok ? `READY (${wa.groupCount2026} groups)` : 'NOT CONFIGURED'
+    } | Gemini Key: ${gemini.hasKey ? gemini.source : 'MISSING'}`,
   );
 });

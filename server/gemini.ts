@@ -20,6 +20,7 @@ import {
   type LoadedChatData,
   type RawMessage,
 } from './imessage.js';
+import { ensureWhatsAppAttachment, isWhatsAppAttachmentId } from './whatsapp.js';
 import type { ForensicComputationResult, PhotoCandidate } from './forensics.js';
 import { resolveHandle } from './contacts.js';
 
@@ -401,7 +402,9 @@ export async function analyzeTopPhotos(
   }> = [];
 
   for (const cand of photoCandidates.slice(0, 10)) {
-    const converted = ensureWebSafeAttachment(cand.attachmentId, cand.filename, cand.mimeType, 1024);
+    const converted = isWhatsAppAttachmentId(cand.attachmentId)
+      ? ensureWhatsAppAttachment(cand.attachmentId, 1024)
+      : ensureWebSafeAttachment(cand.attachmentId, cand.filename, cand.mimeType, 1024);
     if (!converted) continue;
     try {
       const buf = fs.readFileSync(converted.filePath);
@@ -1972,6 +1975,7 @@ function assembleWrappedPayload(
     payload: {
       chatId: chat.chatId,
       chatName: chat.chatName,
+      source: chat.source,
       isDemo: false,
       year: TARGET_YEAR,
       generatedAt: new Date().toISOString(),

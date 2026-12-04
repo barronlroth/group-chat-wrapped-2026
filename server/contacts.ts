@@ -404,12 +404,18 @@ export function lookupContact(handleId: string): ContactRecord | undefined {
   if (!handleId) return undefined;
   const index = loadContactsIndex();
   if (handleId === 'me') return index.meContact;
-  const emailKey = normalizeEmailKey(handleId);
+
+  // Strip WhatsApp JID suffix / multi-device tag (e.g. "15551234567:42@s.whatsapp.net" -> "15551234567")
+  const waStripped = /@(s\.whatsapp\.net|c\.us|lid)$/i.test(handleId)
+    ? handleId.split('@')[0].split(':')[0]
+    : handleId;
+
+  const emailKey = normalizeEmailKey(waStripped);
   if (emailKey) {
     const byMail = index.byEmail.get(emailKey);
     if (byMail) return byMail;
   }
-  const phoneKey = normalizePhoneKey(handleId);
+  const phoneKey = normalizePhoneKey(waStripped);
   if (phoneKey) {
     const byNum = index.byPhone.get(phoneKey);
     if (byNum) return byNum;

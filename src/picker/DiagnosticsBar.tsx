@@ -63,6 +63,14 @@ export function DiagnosticsBar({
         ? 'ok'
         : 'warn';
 
+  const whatsappState = serverOffline
+    ? 'offline'
+    : health === null
+      ? 'loading'
+      : health.hasWhatsAppAccess
+        ? 'ok'
+        : 'neutral';
+
   const geminiState = serverOffline
     ? 'offline'
     : health === null
@@ -104,7 +112,7 @@ export function DiagnosticsBar({
           <div className="hidden sm:block">
             <StatusPill
               icon={fdaState === 'offline' ? ServerOff : Database}
-              label="chat.db"
+              label="iMessage"
               value={
                 fdaState === 'offline'
                   ? 'Offline'
@@ -124,6 +132,36 @@ export function DiagnosticsBar({
           </div>
 
           <div className="hidden md:block">
+            <StatusPill
+              icon={MessageSquareText}
+              label="WhatsApp"
+              value={
+                whatsappState === 'offline'
+                  ? 'Offline'
+                  : whatsappState === 'loading'
+                    ? 'Checking'
+                    : whatsappState === 'ok'
+                      ? `${health?.whatsAppGroupCount2026 ?? 0} Groups`
+                      : health?.wacliCliInstalled
+                        ? 'Run Sync'
+                        : 'Optional'
+              }
+              tone={
+                whatsappState === 'offline'
+                  ? 'err'
+                  : whatsappState === 'ok'
+                    ? 'ok'
+                    : 'loading'
+              }
+              title={
+                health?.hasWhatsAppAccess
+                  ? `WhatsApp wacli store: ${health.wacliDbPath}`
+                  : health?.whatsAppError || 'Optional WhatsApp support via wacli (~/.wacli/wacli.db)'
+              }
+            />
+          </div>
+
+          <div className="hidden lg:block">
             <StatusPill
               icon={Users}
               label="Contacts"

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
-import type { ChatListItem, ChatParticipant, TapbackSummary, TapbackType } from '../src/shared/types.js';
+import type { ChatListItem, ChatParticipant, ChatSource, TapbackSummary, TapbackType } from '../src/shared/types.js';
 import { resolveChatParticipants } from './contacts.js';
 
 export const TARGET_YEAR = 2026;
@@ -416,6 +416,7 @@ export interface LoadedChatData {
   chatId: string;
   chatRowId: number;
   chatName: string;
+  source?: ChatSource;
   participants: ChatParticipant[];
   messages: RawMessage[];
   messageById: Map<number, RawMessage>;
@@ -528,6 +529,7 @@ export function listGroupChats2026(): ChatListItem[] {
       items.push({
         chatId,
         displayName,
+        source: 'imessage',
         messageCount2026: Number(row.msgCount2026),
         lastMessageAt: lastDate ? formatLocalIso(lastDate) : `${TARGET_YEAR}-01-01T00:00:00Z`,
         participants,
@@ -903,6 +905,7 @@ export function loadChatData2026(chatId: string): LoadedChatData {
       chatId: canonicalChatId,
       chatRowId: Number(chatRow.chatRowId),
       chatName,
+      source: 'imessage',
       participants,
       messages,
       messageById,

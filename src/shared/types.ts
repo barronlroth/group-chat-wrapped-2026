@@ -1,5 +1,6 @@
 export type PrototypeTheme = 'editorial' | 'imessage' | 'zine';
 export type PipelineMode = 'writers-room' | 'single-pass';
+export type ChatSource = 'imessage' | 'whatsapp' | 'demo';
 
 export type TapbackType =
   | 'love'
@@ -393,6 +394,7 @@ export interface ForensicDossier {
 export interface WrappedPayload {
   chatId: string;
   chatName: string;
+  source?: ChatSource;
   isDemo: boolean;
   year: number;
   generatedAt: string;
@@ -416,6 +418,7 @@ export interface ChatParticipant {
 export interface ChatListItem {
   chatId: string;
   displayName: string;
+  source?: ChatSource;
   messageCount2026: number;
   lastMessageAt: string;
   participants: ChatParticipant[];
@@ -430,4 +433,9 @@ export interface HealthStatus {
   geminiKeySource: string;
   chatDbPath: string;
   error?: string;
+  hasWhatsAppAccess?: boolean;
+  wacliCliInstalled?: boolean;
+  wacliDbPath?: string;
+  whatsAppGroupCount2026?: number;
+  whatsAppError?: string;
 }

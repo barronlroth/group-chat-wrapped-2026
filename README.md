@@ -2,9 +2,9 @@
 
 **[Live Showcase & Agent Setup Page →](https://www.barronroth.com/group-chat-wrapped-2026/)**
 
-Turn a full year of your macOS iMessage group chat into a season finale you can click through, interrogate with follow-up questions, and paste straight back into the chat as **1080×1920 (9:16)** PNG cards.
+Turn a full year of your macOS **iMessage** or **WhatsApp (`wacli`)** group chat into a season finale you can click through, interrogate with follow-up questions, and paste straight back into the chat as **1080×1920 (9:16)** PNG cards.
 
-Runs 100% locally on your Mac. Reads `~/Library/Messages/chat.db` and macOS Contacts strictly **read-only**, computes deterministic 2026 forensics locally, reads the full transcript once on **Gemini 4 Neon** (Single-Pass, medium thinking), and hydrates every quoted receipt verbatim by `msg_id` from SQLite so nothing is ever fabricated.
+Runs 100% locally on your Mac. Reads `~/Library/Messages/chat.db` (iMessage), `~/.wacli/wacli.db` (WhatsApp via `wacli`), and macOS Contacts strictly **read-only**, computes deterministic 2026 forensics locally, reads the full transcript once on **Gemini 4 Neon** (Single-Pass, medium thinking), and hydrates every quoted receipt verbatim by `msg_id` from SQLite so nothing is ever fabricated.
 
 <p align="center">
   <img src="./docs/screenshots/demo-opener.png" alt="Group Chat Unwrapped 2026 — iMessage Native Opener (Demo Mode)" width="100%" />
@@ -55,7 +55,7 @@ Clone https://github.com/barronlroth/group-chat-wrapped-2026, follow AGENTS.md t
 ## Manual Quick Start (3 Steps)
 
 ### Prerequisites
-- **macOS** with Apple Messages (`~/Library/Messages/chat.db`)
+- **macOS** with Apple Messages (`~/Library/Messages/chat.db`) and/or **WhatsApp** synced locally via [`wacli`](https://wacli.sh) (`~/.wacli/wacli.db`)
 - **Node.js 22+** (uses built-in `node:sqlite`)
 
 ### 1. Clone & Install
@@ -66,12 +66,16 @@ cd group-chat-wrapped-2026
 npm install
 ```
 
-### 2. Grant Full Disk Access (for Real Chats)
+### 2. Connect Your Chats (iMessage, WhatsApp, or Both)
 
-To read your local 2026 iMessage group chats:
-1. Open **System Settings → Privacy & Security → Full Disk Access**.
-2. Enable your terminal app (**Terminal**, iTerm, Warp, Ghostty, or VS Code).
-3. Restart your terminal if macOS prompts.
+- **For iMessage:** Open **System Settings → Privacy & Security → Full Disk Access**, enable your terminal/agent host app (Antigravity, Terminal, iTerm, Ghostty, or Warp), and restart if macOS prompts.
+- **For WhatsApp (no Full Disk Access needed):** Install [`wacli`](https://wacli.sh) and sync your local history once:
+  ```bash
+  brew install steipete/tap/wacli
+  wacli auth
+  wacli sync --once
+  ```
+  Group Chat Unwrapped reads `~/.wacli/wacli.db` directly read-only (reactions, edits, unsent texts, replies, and on-demand photo downloads via `wacli media download`) and merges WhatsApp group chats right alongside iMessage in the Picker with an **All / iMessage / WhatsApp** filter and one-click **Sync WhatsApp** button.
 
 > Want to try it immediately with zero permissions or API key? Skip straight to Step 3 and click **iMessage Demo** on the **Court Time (0 Games Played)** Demo Fixture bar.
 
@@ -141,7 +145,7 @@ Saves both JSON decks to `.cache/eval/` and prints a side-by-side table of laten
 
 ## Privacy & Local Storage
 
-- `~/Library/Messages/chat.db` and `AddressBook-v22.abcddb` are opened strictly **read-only** (`{ readOnly: true }`) on your Mac — nothing is ever written to Apple Messages or Contacts.
+- `~/Library/Messages/chat.db`, `~/.wacli/wacli.db`, and `AddressBook-v22.abcddb` are opened strictly **read-only** (`{ readOnly: true }`) on your Mac — nothing is ever written to Apple Messages, WhatsApp, or Contacts.
 - Your API key (`.env.local`), cached decks (`.cache/wrapped/`), Ask Chat session pointers (`.cache/sessions/`), nicknames (`.cache/nicknames.json`), and converted JPEG attachments (`.cache/media/`) live strictly inside gitignored local files.
 - When generating a live Unwrapped deck or asking a follow-up question in **Ask Chat**, your resolved 2026 transcript, forensic summary, and top-reacted photos are sent directly from your Mac to the Gemini API using your own API key. (Single-Pass sets `store: true` solely to support multi-turn **Ask Chat** via `previous_interaction_id`; Writers' Room uses `store: false`.)
 
